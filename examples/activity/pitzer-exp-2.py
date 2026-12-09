@@ -20,7 +20,7 @@ v_c = 1
 # anion stoichiometric coefficient
 v_a = 1
 # H2O molecular weight [kg/mol]
-M_H2O = 0.01801528
+MW_H2O = 0.01801528
 
 # NOTE: Parameters for the Pitzer activity model
 # Debye-Hückel constant
