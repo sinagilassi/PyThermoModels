@@ -448,6 +448,21 @@ wheels = [
 ]
 
 [[package]]
+name = "pyreactlab-core"
+version = "0.7.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pydantic" },
+    { name = "pythermodb-settings" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9b/06/df1d0ce34f23acab8ee439741c55c14f6be422b3c6d0b0422017206b41ad/pyreactlab_core-0.7.0.tar.gz", hash = "sha256:fdf1bbacda6e8977f67251c4d47b6c2d4f89beaec23ed70d565ce1691095e8e4", size = 49992, upload-time = "2026-08-27T04:22:35.832Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/d9/f5a438a8b281c841bfbb946e32e52a078742025c82681dbddd5279922b69/pyreactlab_core-0.7.0-py3-none-any.whl", hash = "sha256:0fa3a1753825dfb7000c6abaacc433917078f9e3a72c36dbf6b7107cabd78d55", size = 52889, upload-time = "2026-08-27T04:22:34.466Z" },
+]
+
+[[package]]
 name = "pythermodb"
 version = "1.18.1"
 source = { registry = "https://pypi.org/simple" }
@@ -505,6 +520,7 @@ dependencies = [
     { name = "pycuc" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "pyreactlab-core" },
     { name = "pythermodb" },
     { name = "pythermodb-settings" },
     { name = "pythermolinkdb" },
@@ -520,6 +536,7 @@ requires-dist = [
     { name = "pycuc" },
     { name = "pydantic", specifier = ">=2.11.9" },
     { name = "pydantic-settings", specifier = ">=2.10.1" },
+    { name = "pyreactlab-core", specifier = ">=0.7.0" },
     { name = "pythermodb" },
     { name = "pythermodb-settings" },
     { name = "pythermolinkdb" },
