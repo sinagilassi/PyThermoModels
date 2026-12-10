@@ -1,5 +1,5 @@
 ﻿"""Pitzer v1 model for one fully dissociated binary aqueous electrolyte."""
-
+# import libs
 from typing import Any, Dict, List, Optional, Tuple, cast
 from numbers import Real
 from math import isfinite
@@ -61,8 +61,10 @@ class Pitzer:
         self.components: list[str] | list[Component]
         if formulation == "binary_single_alpha_v1":
             if not isinstance(components, list) or len(components) != 2:
-                raise ValueError("Pitzer v1 requires exactly [cation, anion] components")
-            self.components = [self._component_key(component) for component in components]
+                raise ValueError(
+                    "Pitzer v1 requires exactly [cation, anion] components")
+            self.components = [self._component_key(
+                component) for component in components]
         else:
             normalize_pitzer_components(components)
             self._species_components = cast(list[Component], components)
@@ -127,16 +129,20 @@ class Pitzer:
         )
 
         resolved = PitzerParameterSet(params.A_phi, params.b, {}, {}, {}, {})
-        binary = PitzerMultiComponentBinaryParameters(params.beta0, params.beta1, c_phi=params.c_phi, alpha1=params.alpha)
+        binary = PitzerMultiComponentBinaryParameters(
+            params.beta0, params.beta1, c_phi=params.c_phi, alpha1=params.alpha)
         terms = ([(0, 1, binary)], [], [], [], [])
         if salt_molality == 0:
             phi, ln_gamma_mean, gibbs = 1.0, 0.0, 0.0
         else:
-            kernel = lambda m: excess_gibbs_molal(m, charges, resolved, terms)
+            def kernel(m): return excess_gibbs_molal(
+                m, charges, resolved, terms)
             gibbs = float(kernel(ion_molalities))
             derivatives = gibbs_gradient(kernel, ion_molalities)
-            phi = 1 + (float(np.dot(ion_molalities, derivatives)) - gibbs) / sum(ion_molalities)
-            ln_gamma_mean = float(np.dot(stoichiometry, derivatives) / sum(stoichiometry))
+            phi = 1 + (float(np.dot(ion_molalities, derivatives)) -
+                       gibbs) / sum(ion_molalities)
+            ln_gamma_mean = float(
+                np.dot(stoichiometry, derivatives) / sum(stoichiometry))
         gamma_mean = float(np.exp(ln_gamma_mean))
         water_activity = calc_water_activity(
             salt_molality=salt_molality,
@@ -184,7 +190,7 @@ class Pitzer:
         }
         return res, other_values
 
-    # SECTION: Component-centric multicomponent Pitzer v2 orchestration
+    # SECTION: Component-centric multi-component Pitzer v2 orchestration
     def _cal_multicomponent_v2(
         self, model_input: Dict[str, Any]
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
@@ -192,37 +198,47 @@ class Pitzer:
         components = self._species_components
         temperature = model_input.get("temperature")
         if not isinstance(temperature, Temperature):
-            raise TypeError("Pitzer v2 temperature must be a pythermodb_settings Temperature")
+            raise TypeError(
+                "Pitzer v2 temperature must be a pythermodb_settings Temperature")
         molalities = model_input.get("molalities")
         if molalities is None:
             raise ValueError("Pitzer v2 requires molalities in model_input")
         parameters = model_input.get("parameters")
         if model_input.get("model_source") is not None:
-            raise NotImplementedError("Pitzer ModelSource parameter resolution is not implemented; supply a resolved PitzerParameterSet")
+            raise NotImplementedError(
+                "Pitzer ModelSource parameter resolution is not implemented; supply a resolved PitzerParameterSet")
         if model_input.get("pressure") is not None:
-            raise NotImplementedError("Pitzer pressure-dependent parameter resolution is not implemented")
+            raise NotImplementedError(
+                "Pitzer pressure-dependent parameter resolution is not implemented")
         if not isinstance(parameters, PitzerParameterSet):
-            raise TypeError("Pitzer v2 parameters must be a PitzerParameterSet")
+            raise TypeError(
+                "Pitzer v2 parameters must be a PitzerParameterSet")
         strict_parameters = model_input.get("strict_parameters", True)
         if not isinstance(strict_parameters, bool):
             raise TypeError("strict_parameters must be a boolean")
-        water_molar_mass = float(model_input.get("water_molar_mass", 0.01801528))
+        water_molar_mass = float(model_input.get(
+            "water_molar_mass", 0.01801528))
         if not np.isfinite(water_molar_mass) or water_molar_mass <= 0.0:
             raise ValueError("water_molar_mass must be finite and positive")
 
         # NOTE: Temperature remains metadata while kernels use kelvin.
-        temperature_K = pycuc.convert_from_to(temperature.value, temperature.unit, "K")
+        temperature_K = pycuc.convert_from_to(
+            temperature.value, temperature.unit, "K")
         if not np.isfinite(temperature_K) or temperature_K <= 0:
             raise ValueError("temperature must be finite and positive")
         normalized = normalize_molalities(components, molalities)
         validate_multicomponent_electroneutrality(components, normalized)
-        ionic_strength = calc_multicomponent_ionic_strength(components, normalized)
+        ionic_strength = calc_multicomponent_ionic_strength(
+            components, normalized)
         Z = calc_Z(components, normalized)
-        gibbs, derivatives, phi, ln_aw = evaluate_gibbs(components, normalized, parameters, strict_parameters, water_molar_mass)
-        ln_gamma = {c.get_key("Formula-State"): float(v) for c, v in zip(components, derivatives)}
+        gibbs, derivatives, phi, ln_aw = evaluate_gibbs(
+            components, normalized, parameters, strict_parameters, water_molar_mass)
+        ln_gamma = {c.get_key("Formula-State"): float(v)
+                    for c, v in zip(components, derivatives)}
         gamma = {key: float(np.exp(value)) for key, value in ln_gamma.items()}
         water_activity = float(np.exp(ln_aw))
-        component_ids = [component.get_key("Formula-State") for component in components]
+        component_ids = [component.get_key(
+            "Formula-State") for component in components]
 
         res = {
             "property_name": "activity coefficients",
@@ -265,15 +281,20 @@ class Pitzer:
         if "stoichiometry" in model_input:
             stoichiometry = model_input["stoichiometry"]
             if not isinstance(stoichiometry, dict) or not stoichiometry:
-                raise ValueError("stoichiometry must be a nonempty component-to-integer mapping")
-            component_by_id = {c.get_key("Formula-State"): c for c in components}
+                raise ValueError(
+                    "stoichiometry must be a nonempty component-to-integer mapping")
+            component_by_id = {
+                c.get_key("Formula-State"): c for c in components}
             if any(key not in component_by_id or not _is_finite_integer(nu) or nu <= 0 for key, nu in stoichiometry.items()):
-                raise ValueError("stoichiometry must contain known components and positive integers")
+                raise ValueError(
+                    "stoichiometry must contain known components and positive integers")
             if any(component_by_id[key].get_net_charge() == 0 for key in stoichiometry):
-                raise ValueError("mean ionic stoichiometry must contain ions only")
+                raise ValueError(
+                    "mean ionic stoichiometry must contain ions only")
             if sum(component_by_id[k].get_net_charge()*v for k, v in stoichiometry.items()) != 0:
                 raise ValueError("stoichiometry must be electroneutral")
-            ln_mean = sum(ln_gamma[k]*v for k, v in stoichiometry.items())/sum(stoichiometry.values())
+            ln_mean = sum(
+                ln_gamma[k]*v for k, v in stoichiometry.items())/sum(stoichiometry.values())
             other_values["ln_gamma_mean"] = ln_mean
             other_values["gamma_mean"] = float(np.exp(ln_mean))
         return res, other_values
