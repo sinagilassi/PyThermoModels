@@ -1,4 +1,5 @@
 # Example Pitzer Activity Model
+from pyThermoModels.activity.pitzer import Pitzer
 from rich import print
 
 # NaCl dissolved in water
@@ -41,3 +42,26 @@ beta_2 = 0.0
 alpha = 2.0
 # higher-order parameters [kg/mol]^2
 C_phi = 0.00127
+
+
+# SECTION: Direct parameters for the documented 298.15 K NaCl regression.
+model = Pitzer(["Na+", "Cl-"])
+result, details = model.cal(
+    {
+        "temperature": [T, "K"],
+        "salt_molality": m,
+        "charges": [z_c, z_a],
+        "stoichiometry": [v_c, v_a],
+        "beta0": beta_0,
+        "beta1": beta_1,
+        "beta2": beta_2,
+        "c_phi": C_phi,
+        "alpha": alpha,
+        "A_phi": A_phi,
+        "b": b,
+    }
+)
+
+# NOTE: Pitzer v1 reports only gamma_pm, never individual-ion coefficients.
+print(result)
+print(details)
