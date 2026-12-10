@@ -45,6 +45,7 @@ dependencies = [
     "pythermodb-settings",
     "pythermolinkdb",
     "pycuc",
+    "pyreactlab-core",
 ]
 
 [project.urls]
