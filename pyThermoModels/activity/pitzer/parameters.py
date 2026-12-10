@@ -1,4 +1,4 @@
-﻿"""Validated parameter container for Pitzer binary-electrolyte v1."""
+﻿# import libs
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from math import isfinite
