@@ -7,7 +7,7 @@ from itertools import combinations
 from math import isfinite, sqrt
 from typing import Any, Callable, cast
 
-import autograd.numpy as anp
+import autograd.numpy as _autograd_numpy
 import numpy as np
 from autograd import grad
 
@@ -15,6 +15,11 @@ from .components import normalize_molalities, normalize_pitzer_components
 from .interactions import (make_binary_interaction_key, make_theta_key,
     make_psi_cc_a_key, make_psi_c_aa_key, require_parameter)
 from .parameters import PitzerMultiComponentBinaryParameters, PitzerThetaParameter, PitzerPsiParameter
+
+
+# Autograd populates its NumPy functions dynamically, which static analyzers
+# cannot reliably discover. Keep the Autograd functions for differentiation.
+anp = cast(Any, _autograd_numpy)
 
 
 def gibbs_gradient(kernel: Callable[[Any], Any], molalities: np.ndarray) -> np.ndarray:
@@ -61,7 +66,7 @@ def prepare_terms(components, values, params, strict=True):
     for group, opposite, cation_pair in ((cations, anions, True), (anions, cations, False)):
         for i, j in combinations(group, 2):
             p = _lookup(params.theta, make_theta_key(components[i], components[j]), "theta", strict, PitzerThetaParameter)
-            if p is not None:
+            if isinstance(p, PitzerThetaParameter):
                 zi, zj = components[i].get_net_charge(), components[j].get_net_charge()
                 if zi != zj and params.j_strategy is None:
                     raise ValueError("Unequal-charge mixing requires an explicit source-matched j_strategy")
@@ -69,22 +74,22 @@ def prepare_terms(components, values, params, strict=True):
             for k in opposite:
                 key = make_psi_cc_a_key(components[i], components[j], components[k]) if cation_pair else make_psi_c_aa_key(components[k], components[i], components[j])
                 p = _lookup(params.psi_cc_a if cation_pair else params.psi_c_aa, key, "psi_cc_a" if cation_pair else "psi_c_aa", strict, PitzerPsiParameter)
-                if p is not None:
+                if isinstance(p, PitzerPsiParameter):
                     triples.append((i, j, k, p.psi))
     formulas = [c.get_key("Formula") for c in components]
     for i in neutrals:
         for j in cations + anions:
             p = _lookup(params.lambda_ni, (formulas[i], formulas[j]), "lambda_ni", strict)
-            if p is not None: neutral_pairs.append((i, j, float(p), 2))
+            if p is not None: neutral_pairs.append((i, j, float(cast(Any, p)), 2))
         for j in neutrals:
             if j < i: continue
             key = tuple(sorted((formulas[i], formulas[j])))
             p = _lookup(params.lambda_nn, key, "lambda_nn", strict)
-            if p is not None: neutral_pairs.append((i, j, float(p), 1 if i == j else 2))
+            if p is not None: neutral_pairs.append((i, j, float(cast(Any, p)), 1 if i == j else 2))
         for j in cations:
             for k in anions:
                 p = _lookup(params.zeta_g, (formulas[i], formulas[j], formulas[k]), "zeta_g", strict)
-                if p is not None: zetas.append((i, j, k, float(p)))
+                if p is not None: zetas.append((i, j, k, float(cast(Any, p))))
     if any(not isfinite(p) for *_, p in zetas) or any(not isfinite(p) for _, _, p, _ in neutral_pairs):
         raise ValueError("Neutral interaction coefficients must be finite")
     return binary, pairs, triples, neutral_pairs, zetas
