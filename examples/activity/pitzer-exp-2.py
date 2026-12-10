@@ -1,9 +1,34 @@
-# Example Pitzer Activity Model
+# import libs
+from pyreactlab_core.models.reaction import Reaction
+from pythermodb_settings.models import Component
 from pyThermoModels.activity.pitzer import Pitzer
 from rich import print
 
 # NaCl dissolved in water
 # NaCl -> Na{+} + Cl{-}
+# SECTION: Reaction Definition
+NaCl = Component(
+    name="Sodium Chloride",
+    formula="NaCl",
+    state="s"
+)
+Na = Component(
+    name="Sodium ion",
+    formula="Na{+}",
+    state="aq"
+)
+Cl = Component(
+    name="Chloride ion",
+    formula="Cl{-}",
+    state="aq"
+)
+
+# reaction
+NaCl_dissolution_reaction = Reaction(
+    name="NaCl Dissolution",
+    reaction="NaCl(s) => Na{+}(aq) + Cl{-}(aq)",
+    components=[NaCl, Na, Cl]
+)
 
 # SECTION: Inputs
 # temperature [K]
