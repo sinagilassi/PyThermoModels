@@ -536,7 +536,7 @@ requires-dist = [
     { name = "pycuc" },
     { name = "pydantic", specifier = ">=2.11.9" },
     { name = "pydantic-settings", specifier = ">=2.10.1" },
-    { name = "pyreactlab-core", specifier = ">=0.7.0" },
+    { name = "pyreactlab-core" },
     { name = "pythermodb" },
     { name = "pythermodb-settings" },
     { name = "pythermolinkdb" },
