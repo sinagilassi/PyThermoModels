@@ -1,6 +1,6 @@
-﻿"""Pitzer v1 model for one fully dissociated binary aqueous electrolyte."""
+﻿"""Molality-based binary and multicomponent Pitzer activity models."""
 # import libs
-from typing import Any, Dict, List, Optional, Tuple, cast
+from typing import Any, Dict, List, Optional, Tuple, cast, Literal
 from numbers import Real
 from math import isfinite
 
@@ -36,14 +36,29 @@ def _is_finite_integer(value: Any) -> bool:
     return bool(isinstance(value, Real) and not isinstance(value, (bool, np.bool_))
                 and isfinite(value) and value % 1 == 0)
 
+# ! ::: Pitzer Model
+
 
 class Pitzer:
-    """Binary, single-alpha Pitzer electrolyte model on a molality basis.
+    """Pitzer activity model with binary and multicomponent formulations.
 
-    Version 1 reports only the measurable mean molal ionic activity coefficient.
-    It does not define individual-ion activity coefficients or speciation.
+    Set ``formulation`` to one of:
+
+    * ``binary_single_alpha_v1`` (default): a fully dissociated binary
+    electrolyte with components ordered as [cation, anion]. It calculates
+    the mean ionic activity coefficient, but not individual-ion coefficients.
+    * ``multicomponent_pitzer_v2``: an aqueous mixture described by
+    ``Component`` objects and a caller-supplied ``PitzerParameterSet``. It
+    calculates conventional species activity coefficients and can also
+    calculate a mean ionic coefficient when stoichiometry is supplied.
+
+    Both formulations calculate osmotic coefficient and water activity on a
+    molality basis. Neither performs speciation; the ionic state and resolved
+    parameters must be supplied by the caller.
     """
 
+    # NOTE: attributes
+    # The default formulation for the Pitzer model.
     formulation = "binary_single_alpha_v1"
 
     def __init__(
@@ -78,7 +93,7 @@ class Pitzer:
         self,
         model_input: Dict[str, Any]
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        """Calculate binary Pitzer mean activity, osmotic coefficient, and water activity."""
+        """Calculate activity coefficients and solvent properties for the selected formulation."""
         if not isinstance(model_input, dict):
             raise TypeError("model_input must be a dictionary")
 
