@@ -1,4 +1,4 @@
-﻿import numpy as np
+import numpy as np
 import pytest
 
 from pyThermoModels.activity.pitzer import (
@@ -16,7 +16,7 @@ NACL = PitzerBinaryParameters(
     beta0=0.0765,
     beta1=0.2664,
     c_phi=0.00127,
-    alpha=2.0,
+    alpha1=2.0,
     A_phi=0.3915,
     b=1.2,
 )
@@ -74,22 +74,32 @@ def test_nacl_1m_model_regression():
     result, details = model.cal(_nacl_input())
 
     assert result["model"] == "PITZER"
-    assert result["formulation"] == "binary_single_alpha_v1"
+    assert result["formulation"] == "binary_pitzer"
     assert result["value"] == pytest.approx(0.6555080908595792, rel=1e-12)
     assert details["ionic_strength"] == pytest.approx(1.0)
     assert details["osmotic_coefficient"] == pytest.approx(0.9358687739996882, rel=1e-12)
     assert details["water_activity"] == pytest.approx(0.9668423024271156, rel=1e-12)
 
 
-def test_rejects_unsupported_binary_scope():
+def test_binary_multivalent_parameters_and_electroneutrality():
     model = Pitzer(["Mg+2", "SO4-2"])
-    model_input = _nacl_input()
-    model_input["charges"] = [2, -2]
-
-    with pytest.raises(NotImplementedError, match="2:2"):
+    model_input = {**_nacl_input(), "charges": [2, -2]}
+    with pytest.raises(ValueError, match="beta2 must be explicitly supplied"):
         model.cal(model_input)
 
-    model_input = _nacl_input()
-    model_input["stoichiometry"] = [1, 2]
-    with pytest.raises(ValueError, match="not electrically neutral"):
+    model_input.update(beta2=0.0, alpha1=2.0)
+    result, _ = model.cal(model_input)
+    assert result["formulation"] == "binary_pitzer"
+
+    model_input = {**_nacl_input(), "stoichiometry": [1, 2]}
+    with pytest.raises(ValueError, match="electro-neutral"):
         Pitzer(["Ca+2", "Cl-"]).cal(model_input)
+
+
+def test_default_binary_supports_double_alpha():
+    default = Pitzer(["Na+", "Cl-"])
+    explicit = Pitzer(["Na+", "Cl-"], formulation="binary_pitzer")
+    model_input = {**_nacl_input(), "beta2": 0.03, "alpha2": 12.0}
+
+    assert default.formulation == "binary_pitzer"
+    assert default.cal(model_input) == explicit.cal(model_input)
