@@ -18,7 +18,7 @@ def calc_f_phi(ionic_strength: float, params: PitzerBinaryParameters) -> float:
 def calc_B_phi(ionic_strength: float, params: PitzerBinaryParameters) -> float:
     """Return the single-alpha osmotic binary interaction ``B_phi``."""
     I = _validate_ionic_strength(ionic_strength)
-    return params.beta0 + params.beta1 * exp(-params.alpha * sqrt(I))
+    return params.beta0 + params.beta1 * exp(-params.alpha1 * sqrt(I))
 
 
 def calc_f_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float:
@@ -40,10 +40,10 @@ def calc_B_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float
         # NOTE: limiting form of the provided single-alpha expression.
         return 2.0 * params.beta0 + params.beta1
     root_I = sqrt(I)
-    alpha_root_I = params.alpha * root_I
+    alpha_root_I = params.alpha1 * root_I
     bracket = 1.0 - (1.0 + alpha_root_I - 0.5 *
                      alpha_root_I**2) * exp(-alpha_root_I)
-    return 2.0 * params.beta0 + 2.0 * params.beta1 * bracket / (params.alpha**2 * I)
+    return 2.0 * params.beta0 + 2.0 * params.beta1 * bracket / (params.alpha1**2 * I)
 
 
 def calc_C_gamma(params: PitzerBinaryParameters) -> float:
