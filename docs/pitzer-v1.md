@@ -2,9 +2,11 @@
 
 `pyThermoModels.activity.pitzer` contains two explicit formulations.
 
-- `binary_single_alpha_v1` is the default, compatibility-preserving binary
-  salt API. It accepts the original salt molality, charge, and stoichiometry
-  inputs and returns the measurable mean ionic coefficient.
+- `binary_pitzer` is the default binary salt formulation. It accepts salt
+  molality, charge, and stoichiometry inputs, supports single- and double-alpha
+  parameters, and returns the mean ionic coefficient.
+  For two multivalent ions, provide `beta2` and `alpha1` explicitly; when
+  `beta2` is nonzero, also provide `alpha2`.
 - `multicomponent_pitzer_v2` uses shared `Component` metadata and true aqueous
   species molalities. It returns individual-ion Pitzer coefficients, osmotic
   coefficient, and water activity.
