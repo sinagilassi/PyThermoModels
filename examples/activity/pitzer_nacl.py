@@ -1,4 +1,4 @@
-﻿"""Pitzer v1 example: NaCl at 298.15 K and 1 mol/kg."""
+﻿"""Binary Pitzer example: NaCl at 298.15 K and 1 mol/kg."""
 from rich import print
 from pyThermoModels.activity.pitzer import Pitzer
 
@@ -20,6 +20,6 @@ result, details = model.cal(
     }
 )
 
-# NOTE: Pitzer v1 reports only gamma_pm, never individual-ion coefficients.
+# NOTE: Binary Pitzer reports only gamma_pm, never individual-ion coefficients.
 print(result)
 print(details)
