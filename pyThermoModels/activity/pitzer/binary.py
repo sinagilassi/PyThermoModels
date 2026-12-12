@@ -1,24 +1,46 @@
 ﻿"""Single-alpha binary Pitzer equations on the molality basis."""
-
+# import libs
 from math import exp, isfinite, log, sqrt
-
+# locals
 from .parameters import PitzerBinaryParameters
 
 
 # SECTION: Debye-Huckel and binary interaction terms
-def calc_f_phi(ionic_strength: float, params: PitzerBinaryParameters) -> float:
-    """Return the Pitzer Debye-Huckel osmotic term ``f_phi``."""
+# ! ::: Calculate the Pitzer Debye-Huckel osmotic term f_phi
+def calc_f_phi(
+        ionic_strength: float,
+        params: PitzerBinaryParameters
+) -> float:
+    """
+    Return the Pitzer Debye-Huckel osmotic term ``f_phi``.
+
+    Parameters
+    ----------
+    ionic_strength : float
+        Ionic strength of the solution.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters.
+
+    Returns
+    -------
+    float
+        The Pitzer Debye-Huckel osmotic term ``f_phi``.
+    """
     I = _validate_ionic_strength(ionic_strength)
     if I == 0.0:
         return 0.0
     root_I = sqrt(I)
     return -params.A_phi * root_I / (1.0 + params.b * root_I)
 
+# ! ::: Calculate the single-alpha osmotic binary interaction B_phi
+
 
 def calc_B_phi(ionic_strength: float, params: PitzerBinaryParameters) -> float:
     """Return the single-alpha osmotic binary interaction ``B_phi``."""
     I = _validate_ionic_strength(ionic_strength)
     return params.beta0 + params.beta1 * exp(-params.alpha1 * sqrt(I))
+
+# ! ::: Calculate the Pitzer Debye-Huckel mean-activity term f_gamma
 
 
 def calc_f_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float:
@@ -32,6 +54,7 @@ def calc_f_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float
     return -params.A_phi * bracket
 
 
+# ! ::: Calculate the single-alpha mean-activity binary interaction B_gamma
 def calc_B_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float:
     """Return the single-alpha mean-activity binary interaction ``B_gamma``."""
     I = _validate_ionic_strength(ionic_strength)
@@ -45,6 +68,8 @@ def calc_B_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float
                      alpha_root_I**2) * exp(-alpha_root_I)
     return 2.0 * params.beta0 + 2.0 * params.beta1 * bracket / (params.alpha1**2 * I)
 
+# ! ::: Calculate the single-alpha mean-activity binary interaction C_gamma
+
 
 def calc_C_gamma(params: PitzerBinaryParameters) -> float:
     """Return ``C_gamma = 3/2 C_phi`` for the v1 binary formulation."""
@@ -52,6 +77,7 @@ def calc_C_gamma(params: PitzerBinaryParameters) -> float:
 
 
 # SECTION: Binary-electrolyte properties
+# ! ::: Calculate the binary Pitzer osmotic coefficient
 def calc_osmotic_coefficient_binary(
     salt_molality: float,
     ionic_strength: float,
