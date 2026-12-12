@@ -119,13 +119,13 @@ class ActivityCore:
                 equationsource=self.equationsource,
                 mixture_id=self._mixture_id,
             )
-        # ! Pitzer retains v1 for binary legacy callers and uses v2 otherwise.
+        # ! Select the binary or multicomponent Pitzer formulation.
         self.__pitzer = Pitzer(
             components=self.components,
             datasource=self.datasource,
             equationsource=self.equationsource,
             mixture_id=self._mixture_id,
-            formulation=("binary_single_alpha_v1" if len(self.components) == 2 else "multicomponent_pitzer_v2"),
+            formulation=("binary_pitzer" if len(self.components) == 2 else "multicomponent_pitzer_v2"),
         )
         # ! enrtl
         self.__enrtl = ENRTL(
@@ -332,7 +332,7 @@ class ActivityCore:
                     self.components,
                     self.datasource,
                     self.equationsource,
-                    formulation=("binary_single_alpha_v1" if len(self.components) == 2 else "multicomponent_pitzer_v2"),
+                    formulation=("binary_pitzer" if len(self.components) == 2 else "multicomponent_pitzer_v2"),
                 )
             elif model_name == 'WILSON':
                 return Wilson(
