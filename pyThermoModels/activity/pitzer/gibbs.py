@@ -8,8 +8,9 @@ from math import isfinite, sqrt
 from typing import Any, Callable, cast
 
 import autograd.numpy as _autograd_numpy
+# from autograd import grad
+from autograd import grad as _autograd_grad
 import numpy as np
-from autograd import grad
 # locals
 from .components import normalize_molalities, normalize_pitzer_components
 from .interactions import (
@@ -28,7 +29,14 @@ from .parameters import (
 
 # Autograd populates its NumPy functions dynamically, which static analyzers
 # cannot reliably discover. Keep the Autograd functions for differentiation.
+# Autograd NumPy
 anp = cast(Any, _autograd_numpy)
+
+# Autograd gradient
+grad = cast(
+    Callable[[Callable[[Any], Any]], Callable[[Any], Any]],
+    _autograd_grad
+)
 
 # ! ::: Gibbs gradient
 
@@ -40,16 +48,23 @@ def gibbs_gradient(
     """
     Differentiate a scalar kernel using autograd's curried public API.
 
-    Autograd decorates ``grad`` at runtime; its undecorated source signature
-    is not the signature exposed by the decorator.
-    """
-    # Create a gradient function for the kernel using autograd's grad.
-    make_gradient = cast(
-        Callable[[Callable[[Any], Any]], Callable[[Any], Any]],
-        grad
-    )
+    Parameters
+    ----------
+    kernel : Callable[[Any], Any]
+        Scalar function of molalities to differentiate.
+    molalities : np.ndarray
+        Array of molalities at which to evaluate the gradient.
 
-    return np.asarray(make_gradient(kernel)(molalities), dtype=float)
+    Returns
+    -------
+    np.ndarray
+        Gradient of the kernel with respect to molalities at the given point.
+    """
+    gradient_function = grad(kernel)
+
+    derivatives = gradient_function(molalities)
+
+    return np.asarray(derivatives, dtype=float)
 
 # SECTION: Auxiliary functions for Pitzer model
 
