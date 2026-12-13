@@ -78,6 +78,27 @@ def _lookup(
         strict,
         typ=None
 ):
+    """
+    Lookup a Pitzer parameter from the mapping using the specified key and family.
+
+    Parameters
+    ----------
+    mapping : dict
+        Dictionary containing Pitzer parameters.
+    key : tuple
+        Key identifying the interaction.
+    family : str
+        Family of the parameter (e.g., "binary", "theta", "psi").
+    strict : bool
+        Whether to enforce strict parameter checking.
+    typ : type, optional
+        Expected type of the parameter value.
+
+    Returns
+    -------
+    value : object or None
+        The parameter value if found and valid, otherwise None.
+    """
     value = require_parameter(mapping, key, family, strict)
     if value is not None and typ is not None and not isinstance(value, typ):
         raise TypeError(
@@ -93,17 +114,58 @@ def prepare_terms(
         params,
         strict=True
 ):
-    """Resolve and validate interaction keys without discarding zero species."""
+    """
+    Resolve and validate interaction keys without discarding zero species.
+
+    This function identifies cations, anions, and neutral species,
+    and prepares the necessary interaction terms for the Pitzer model,
+    including binary, theta, psi, and lambda interactions.
+
+    Parameters
+    ----------
+    components : list
+        List of chemical components.
+    values : dict
+        Dictionary of component values keyed by "Formula-State".
+    params : object
+        Object containing Pitzer model parameters.
+    strict : bool, optional
+        Whether to enforce strict parameter checking (default is True).
+
+    Returns
+    -------
+    binary : list
+        List of binary interaction terms.
+    pairs : list
+        List of theta interaction pairs.
+    triples : list
+        List of psi interaction triples.
+    neutral_pairs : list
+        List of lambda interaction pairs.
+    zetas : list
+        List of zeta interaction terms.
+    """
+    # NOTE: cation identification and categorization
     cations = [i for i, c in enumerate(components) if c.is_cation()]
+
+    # NOTE: anion identification and categorization
     anions = [i for i, c in enumerate(components) if c.is_anion()]
+
+    # NOTE: neutral species identification and categorization
     neutrals = [i for i, c in enumerate(components) if c.is_neutral()]
+
+    # NOTE: initialize interaction term lists
     binary, pairs, triples, neutral_pairs, zetas = [], [], [], [], []
+
+    # NOTE: resolve binary interactions between cations and anions
     for i in cations:
         for j in anions:
             p = _lookup(params.binary, make_binary_interaction_key(
                 components[i], components[j]), "binary", strict, PitzerMultiComponentBinaryParameters)
             if p is not None:
                 binary.append((i, j, p))
+
+    # NOTE: resolve theta and psi interactions for cation-cation and anion-anion pairs
     for group, opposite, cation_pair in ((cations, anions, True), (anions, cations, False)):
         for i, j in combinations(group, 2):
             p = _lookup(params.theta, make_theta_key(
@@ -122,7 +184,11 @@ def prepare_terms(
                             "psi_cc_a" if cation_pair else "psi_c_aa", strict, PitzerPsiParameter)
                 if isinstance(p, PitzerPsiParameter):
                     triples.append((i, j, k, p.psi))
+
+    # NOTE: resolve neutral interactions and zeta terms
     formulas = [c.get_key("Formula") for c in components]
+
+    # NOTE: Loop over neutral species to resolve lambda and zeta interactions
     for i in neutrals:
         for j in cations + anions:
             p = _lookup(params.lambda_ni,
@@ -143,8 +209,15 @@ def prepare_terms(
                     params.zeta_g, (formulas[i], formulas[j], formulas[k]), "zeta_g", strict)
                 if p is not None:
                     zetas.append((i, j, k, float(cast(Any, p))))
-    if any(not isfinite(p) for *_, p in zetas) or any(not isfinite(p) for _, _, p, _ in neutral_pairs):
+
+    # NOTE: Validate that all neutral interaction coefficients are finite
+    if (
+        any(not isfinite(p) for *_, p in zetas) or
+        any(not isfinite(p) for _, _, p, _ in neutral_pairs)
+    ):
         raise ValueError("Neutral interaction coefficients must be finite")
+
+    # NOTE: Return the computed interaction terms along with neutral pairs and zetas
     return binary, pairs, triples, neutral_pairs, zetas
 
 # ! ::: Excess Gibbs energy calculation for Pitzer model
@@ -236,19 +309,64 @@ def evaluate_gibbs(
         strict=True,
         water_molar_mass=0.01801528
 ):
+    """
+    Evaluate the excess Gibbs energy for a solution using the Pitzer model.
+
+    Parameters
+    ----------
+    components : list
+        List of chemical components in the solution.
+    molalities : dict
+        Dictionary of molalities for each component.
+    params : object
+        Pitzer model parameters.
+    strict : bool, optional
+        Whether to enforce strict validation of inputs (default is True).
+    water_molar_mass : float, optional
+        Molar mass of water in kg/mol (default is 0.01801528).
+
+    Returns
+    -------
+    G : float
+        Excess Gibbs energy per kg solvent, in units of RT.
+    derivatives : np.ndarray
+        Gradient of the excess Gibbs energy with respect to molalities.
+    phi : float
+        Osmotic coefficient.
+    ln_aw : float
+        Natural logarithm of the water activity.
+
+    """
+    # NOTE: Normalize components and molalities
     normalize_pitzer_components(components)
     values = normalize_molalities(components, molalities)
-    m = np.array([values[c.get_key("Formula-State")]
-                 for c in components], dtype=float)
+
+    # NOTE: Convert molalities to numpy array for further calculations
+    m = np.array(
+        [
+            values[c.get_key("Formula-State")]
+            for c in components
+        ], dtype=float
+    )
+
+    # NOTE: Extract charges and check electroneutrality
     charges = np.array([c.get_net_charge() for c in components], dtype=float)
     charge = float(np.dot(m, charges))
+
+    # check electroneutrality of the solution
     if abs(charge) > 1e-12 + 1e-10*np.dot(m, np.abs(charges)):
         raise ValueError(
             f"Pitzer ionic state is not electro-neutral: net molal charge = {charge:.6e}")
+
+    # check validity of water molar mass
     if not isfinite(water_molar_mass) or water_molar_mass <= 0:
         raise ValueError("water_molar_mass must be finite and positive")
+
+    # NOTE: Prepare terms for Gibbs energy calculation
     terms = prepare_terms(components, values, params, strict)
     total = float(sum(m))
+
+    # check if total molality is zero
     if total == 0:
         G, derivatives, phi = 0.0, np.zeros(len(m)), 1.0
     else:
@@ -256,5 +374,9 @@ def evaluate_gibbs(
         G = float(kernel(m))
         derivatives = gibbs_gradient(kernel, m)
         phi = 1 + (float(np.dot(m, derivatives)) - G)/total
+
+    # NOTE: Compute water activity and return results
     ln_aw = -water_molar_mass*total*phi
+
+    # return the computed Gibbs energy, derivatives, osmotic coefficient, and water activity
     return G, derivatives, phi, ln_aw
