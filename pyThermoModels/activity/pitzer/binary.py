@@ -26,6 +26,7 @@ def calc_f_phi(
     float
         The Pitzer Debye-Huckel osmotic term ``f_phi``.
     """
+    # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
     if I == 0.0:
         return 0.0
@@ -35,19 +36,57 @@ def calc_f_phi(
 # ! ::: Calculate the single-alpha osmotic binary interaction B_phi
 
 
-def calc_B_phi(ionic_strength: float, params: PitzerBinaryParameters) -> float:
-    """Return the single-alpha osmotic binary interaction ``B_phi``."""
+def calc_B_phi(
+        ionic_strength: float,
+        params: PitzerBinaryParameters
+) -> float:
+    """
+    Return the single-alpha osmotic binary interaction ``B_phi``.
+
+    Parameters
+    ----------
+    ionic_strength : float
+        Ionic strength of the solution.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters.
+
+    Returns
+    -------
+    float
+        The single-alpha osmotic binary interaction ``B_phi``.
+    """
+    # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
     return params.beta0 + params.beta1 * exp(-params.alpha1 * sqrt(I))
 
 # ! ::: Calculate the Pitzer Debye-Huckel mean-activity term f_gamma
 
 
-def calc_f_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float:
-    """Return the Pitzer Debye-Huckel mean-activity term ``f_gamma``."""
+def calc_f_gamma(
+        ionic_strength: float,
+        params: PitzerBinaryParameters
+) -> float:
+    """
+    Return the Pitzer Debye-Huckel mean-activity term ``f_gamma``.
+
+    Parameters
+    ----------
+    ionic_strength : float
+        Ionic strength of the solution.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters.
+
+    Returns
+    -------
+    float
+        The Pitzer Debye-Huckel mean-activity term ``f_gamma``.
+    """
+    # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
     if I == 0.0:
         return 0.0
+
+    # calculate the Pitzer Debye-Huckel mean-activity term bracket
     root_I = sqrt(I)
     bracket = root_I / (1.0 + params.b * root_I) + 2.0 * \
         log(1.0 + params.b * root_I) / params.b
@@ -55,13 +94,33 @@ def calc_f_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float
 
 
 # ! ::: Calculate the single-alpha mean-activity binary interaction B_gamma
-def calc_B_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float:
-    """Return the single-alpha mean-activity binary interaction ``B_gamma``."""
+def calc_B_gamma(
+        ionic_strength: float,
+        params: PitzerBinaryParameters
+) -> float:
+    """
+    Return the single-alpha mean-activity binary interaction ``B_gamma``.
+
+    Parameters
+    ----------
+    ionic_strength : float
+        Ionic strength of the solution.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters.
+
+    Returns
+    -------
+    float
+        The single-alpha mean-activity binary interaction ``B_gamma``.
+    """
+    # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
     if I == 0.0:
         # ? Retain this exact limit to avoid the direct expression's division by I.
         # NOTE: limiting form of the provided single-alpha expression.
         return 2.0 * params.beta0 + params.beta1
+
+    # calculate the single-alpha mean-activity binary interaction B_gamma
     root_I = sqrt(I)
     alpha_root_I = params.alpha1 * root_I
     bracket = 1.0 - (1.0 + alpha_root_I - 0.5 *
@@ -71,8 +130,22 @@ def calc_B_gamma(ionic_strength: float, params: PitzerBinaryParameters) -> float
 # ! ::: Calculate the single-alpha mean-activity binary interaction C_gamma
 
 
-def calc_C_gamma(params: PitzerBinaryParameters) -> float:
-    """Return ``C_gamma = 3/2 C_phi`` for the v1 binary formulation."""
+def calc_C_gamma(
+        params: PitzerBinaryParameters
+) -> float:
+    """
+    Return ``C_gamma = 3/2 C_phi`` for the v1 binary formulation.
+
+    Parameters
+    ----------
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters.
+
+    Returns
+    -------
+    float
+        The single-alpha mean-activity binary interaction ``C_gamma``.
+    """
     return 1.5 * params.c_phi
 
 
@@ -87,14 +160,45 @@ def calc_osmotic_coefficient_binary(
     nu_anion: int,
     params: PitzerBinaryParameters,
 ) -> float:
-    """Return the binary Pitzer osmotic coefficient on the molality basis."""
+    """
+    Return the binary Pitzer osmotic coefficient on the molality basis.
+
+    Parameters
+    ----------
+    salt_molality : float
+        Molality of the salt in the solution.
+    ionic_strength : float
+        Ionic strength of the solution.
+    z_cation : int
+        Charge of the cation.
+    z_anion : int
+        Charge of the anion.
+    nu_cation : int
+        Stoichiometric coefficient of the cation.
+    nu_anion : int
+        Stoichiometric coefficient of the anion.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters for the electrolyte.
+
+    Returns
+    -------
+    float
+        Binary Pitzer osmotic coefficient on the molality basis.
+    """
+    # check molality
     m = _validate_molality(salt_molality)
     if m == 0.0:
         return 1.0
+
+    # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
+
+    # calculate charge product and stoichiometric factors
     charge_product = abs(int(z_cation) * int(z_anion))
     binary_factor, c_factor = _stoichiometric_factors(nu_cation, nu_anion)
     return 1.0 + charge_product * calc_f_phi(I, params) + m * binary_factor * calc_B_phi(I, params) + m**2 * c_factor * params.c_phi
+
+# ! ::: Calculate the mean ionic activity coefficient for a binary electrolyte
 
 
 def calc_ln_gamma_mean_binary(
@@ -106,14 +210,45 @@ def calc_ln_gamma_mean_binary(
     nu_anion: int,
     params: PitzerBinaryParameters,
 ) -> float:
-    """Return ``ln(gamma_pm)``; no individual-ion convention is applied."""
+    """
+    Return ``ln(gamma_pm)``; no individual-ion convention is applied.
+
+    Parameters
+    ----------
+    salt_molality : float
+        Molality of the salt in the solution.
+    ionic_strength : float
+        Ionic strength of the solution.
+    z_cation : int
+        Charge of the cation.
+    z_anion : int
+        Charge of the anion.
+    nu_cation : int
+        Stoichiometric coefficient of the cation.
+    nu_anion : int
+        Stoichiometric coefficient of the anion.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters for the electrolyte.
+
+    Returns
+    -------
+    float
+        Natural logarithm of the mean ionic activity coefficient of the binary electrolyte.
+    """
+    # check molality
     m = _validate_molality(salt_molality)
     if m == 0.0:
         return 0.0
+
+    # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
+
+    # calculate charge product and stoichiometric factors
     charge_product = abs(int(z_cation) * int(z_anion))
     binary_factor, c_factor = _stoichiometric_factors(nu_cation, nu_anion)
     return charge_product * calc_f_gamma(I, params) + m * binary_factor * calc_B_gamma(I, params) + m**2 * c_factor * calc_C_gamma(params)
+
+# ! ::: Mean ionic activity coefficient calculation
 
 
 def calc_gamma_mean_binary(
@@ -125,7 +260,31 @@ def calc_gamma_mean_binary(
     nu_anion: int,
     params: PitzerBinaryParameters,
 ) -> float:
-    """Return the thermodynamically measurable binary mean ionic coefficient."""
+    """
+    Return the thermodynamically measurable binary mean ionic coefficient.
+
+    Parameters
+    ----------
+    salt_molality : float
+        Molality of the salt in the solution.
+    ionic_strength : float
+        Ionic strength of the solution.
+    z_cation : int
+        Charge of the cation.
+    z_anion : int
+        Charge of the anion.
+    nu_cation : int
+        Stoichiometric coefficient of the cation.
+    nu_anion : int
+        Stoichiometric coefficient of the anion.
+    params : PitzerBinaryParameters
+        Binary Pitzer parameters for the electrolyte.
+
+    Returns
+    -------
+    float
+        Mean ionic activity coefficient of the binary electrolyte.
+    """
     return exp(
         calc_ln_gamma_mean_binary(
             salt_molality=salt_molality,
@@ -138,6 +297,8 @@ def calc_gamma_mean_binary(
         )
     )
 
+# ! ::: Water activity calculation
+
 
 def calc_water_activity(
     salt_molality: float,
@@ -146,7 +307,27 @@ def calc_water_activity(
     nu_anion: int,
     water_molar_mass: float = 0.01801528,
 ) -> float:
-    """Return solvent water activity from the Pitzer osmotic coefficient."""
+    """
+    Return solvent water activity from the Pitzer osmotic coefficient.
+
+    Parameters
+    ----------
+    salt_molality : float
+        Molality of the salt in the solution.
+    osmotic_coefficient : float
+        Pitzer osmotic coefficient of the solution.
+    nu_cation : int
+        Stoichiometric coefficient of the cation.
+    nu_anion : int
+        Stoichiometric coefficient of the anion.
+    water_molar_mass : float, optional
+        Molar mass of water (default is 0.01801528 kg/mol).
+
+    Returns
+    -------
+    float
+        Solvent water activity.
+    """
     m = _validate_molality(salt_molality)
     phi = float(osmotic_coefficient)
     M_w = float(water_molar_mass)
@@ -157,13 +338,22 @@ def calc_water_activity(
         raise ValueError("stoichiometric coefficients must be positive")
     return exp(-M_w * (nu_cation + nu_anion) * m * phi)
 
+# ! ::: Stoichiometric factors calculation
 
-def _stoichiometric_factors(nu_cation: int, nu_anion: int) -> tuple[float, float]:
+
+def _stoichiometric_factors(
+        nu_cation: int,
+        nu_anion: int
+) -> tuple[float, float]:
     if nu_cation <= 0 or nu_anion <= 0:
         raise ValueError("stoichiometric coefficients must be positive")
+
+    # Calculate stoichiometric factors for the binary electrolyte.
     nu = nu_cation + nu_anion
     product = nu_cation * nu_anion
     return 2.0 * product / nu, 2.0 * product**1.5 / nu
+
+# ! ::: Stoichiometric factors validation and calculation
 
 
 def _validate_molality(value: float) -> float:
@@ -171,6 +361,8 @@ def _validate_molality(value: float) -> float:
     if not isfinite(m) or m < 0.0:
         raise ValueError("salt_molality must be finite and non-negative")
     return m
+
+# ! ::: Validate ionic strength
 
 
 def _validate_ionic_strength(value: float) -> float:
