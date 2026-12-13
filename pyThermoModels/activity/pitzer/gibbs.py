@@ -156,9 +156,32 @@ def excess_gibbs_molal(
         params,
         terms
 ):
-    """Return Gex/(RT kg solvent), in mol/kg, for independent molalities."""
+    """
+    Return Gex/(RT kg solvent), in mol/kg, for independent molalities.
+
+    Parameters
+    ----------
+    m : array-like
+        Molalities of the components.
+    charges : array-like
+        Charges of the components.
+    params : object
+        Pitzer model parameters.
+    terms : tuple
+        Precomputed interaction terms.
+
+    Returns
+    -------
+    float
+        Excess Gibbs energy per kg solvent, in units of RT, for the given molalities.
+    """
+    # NOTE: Ionic strength of the solution
     I = anp.dot(m, charges * charges) / 2
+
+    # NOTE: Total ionic charge of the solution
     Z = anp.dot(m, anp.abs(charges))
+
+    # NOTE: Handle pure neutral systems separately
     # Pure neutral systems have I identically zero and no electrostatic term.
     if I > 0:
         root = anp.sqrt(I)
@@ -166,13 +189,19 @@ def excess_gibbs_molal(
     else:
         root = 0.0
         result = anp.sum(m) * 0.0
+
+    # NOTE: Extract precomputed interaction terms
     binary, pairs, triples, neutral_pairs, zetas = terms
+
+    # NOTE: Binary interactions
     for i, j, p in binary:
         B = p.beta0 + p.beta1 * _g(p.alpha1 * root)
         if p.beta2:
             B += p.beta2 * _g(p.alpha2 * root)
         C = p.c_phi / (2 * sqrt(abs(charges[i] * charges[j])))
         result += m[i]*m[j]*(2*B + Z*C)
+
+    # NOTE: Pair interactions
     for i, j, theta in pairs:
         phi = theta
         if I > 0 and charges[i] != charges[j] and params.j_strategy == "pitzer_1975":
@@ -181,12 +210,20 @@ def excess_gibbs_molal(
             phi += ji*jj/(4*I)*(_j(factor*ji*jj) - 0.5 *
                                 _j(factor*ji*ji) - 0.5*_j(factor*jj*jj))
         result += 2*m[i]*m[j]*phi
+
+    # NOTE: Triple interactions
     for i, j, k, p in triples:
         result += m[i]*m[j]*m[k]*p
+
+    # NOTE: Neutral pair interactions
     for i, j, p, factor in neutral_pairs:
         result += factor*m[i]*m[j]*p
+
+    # NOTE: Triple interactions
     for i, j, k, p in zetas:
         result += m[i]*m[j]*m[k]*p
+
+    # NOTE: Return the computed excess Gibbs energy
     return result
 
 # ! ::: Evaluate Gibbs energy for Pitzer model
