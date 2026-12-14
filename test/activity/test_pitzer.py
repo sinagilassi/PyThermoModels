@@ -1,3 +1,5 @@
+from dataclasses import asdict
+
 import numpy as np
 import pytest
 
@@ -5,6 +7,9 @@ from pyThermoModels.activity.pitzer import (
     Pitzer,
     PitzerBinaryParameters,
     build_binary_ion_molalities,
+    calc_B_gamma,
+    calc_B_phi,
+    calc_f_gamma,
     calc_ionic_strength,
     calc_ln_gamma_mean_binary,
     calc_osmotic_coefficient_binary,
@@ -56,6 +61,51 @@ def test_nacl_1m_binary_equations_regression():
 
     assert phi == pytest.approx(0.9358687739996882, rel=1e-12, abs=1e-12)
     assert ln_gamma == pytest.approx(-0.4223446328193487, rel=1e-12, abs=1e-12)
+
+
+def test_double_alpha_helpers_match_gibbs_model():
+    # Synthetic MgSO4 coefficients from the OneNote two-alpha example.
+    params = PitzerBinaryParameters(
+        beta0=0.1, beta1=0.2, beta2=0.3, c_phi=0.00127,
+        alpha1=1.4, alpha2=12.0,
+    )
+    molality = 0.25
+    model_input = {
+        **asdict(params),
+        "temperature": [298.15, "K"],
+        "salt_molality": molality,
+        "charges": [2, -2],
+        "stoichiometry": [1, 1],
+    }
+
+    _, details = Pitzer(["Mg+2", "SO4-2"]).cal(model_input)
+    ionic_strength = details["ionic_strength"]
+    assert ionic_strength == 1.0
+    assert calc_osmotic_coefficient_binary(
+        molality, ionic_strength, 2, -2, 1, 1, params
+    ) == pytest.approx(details["osmotic_coefficient"], abs=1e-13, rel=1e-13)
+    assert calc_ln_gamma_mean_binary(
+        molality, ionic_strength, 2, -2, 1, 1, params
+    ) == pytest.approx(details["ln_gamma_mean"], abs=1e-13, rel=1e-13)
+
+
+@pytest.mark.parametrize("ionic_strength", [0.0, 1e-24])
+def test_binary_interaction_dilute_limits(ionic_strength):
+    params = PitzerBinaryParameters(
+        beta0=0.1, beta1=0.2, beta2=0.3, c_phi=0.0,
+        alpha1=1.4, alpha2=12.0,
+    )
+
+    assert calc_B_phi(ionic_strength, params) == pytest.approx(0.6, rel=1e-10)
+    assert calc_B_gamma(ionic_strength, params) == pytest.approx(1.2, rel=1e-10)
+
+
+def test_f_gamma_has_correct_debye_huckel_dilute_limit():
+    ionic_strength = 1e-40
+    expected = -3.0 * NACL.A_phi * ionic_strength**0.5
+    assert calc_f_gamma(ionic_strength, NACL) == pytest.approx(
+        expected, rel=1e-12, abs=0.0
+    )
 
 
 def test_zero_molality_returns_exact_ideal_limit():

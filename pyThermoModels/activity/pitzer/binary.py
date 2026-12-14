@@ -1,7 +1,8 @@
-﻿"""Single-alpha binary Pitzer equations on the molality basis."""
+﻿"""Binary Pitzer equations on the molality basis."""
 # import libs
-from math import exp, isfinite, log, sqrt
+from math import exp, isfinite, log1p, sqrt
 # locals
+from .gibbs import _g
 from .parameters import PitzerBinaryParameters
 
 
@@ -35,7 +36,7 @@ def calc_f_phi(
     root_I = sqrt(I)
     return -params.A_phi * root_I / (1.0 + params.b * root_I)
 
-# ! ::: Calculate the single-alpha osmotic binary interaction B_phi
+# ! ::: Calculate the osmotic binary interaction B_phi
 
 
 def calc_B_phi(
@@ -43,7 +44,7 @@ def calc_B_phi(
         params: PitzerBinaryParameters
 ) -> float:
     """
-    Return the single-alpha osmotic binary interaction ``B_phi``.
+    Return ``B_phi = B + I dB/dI`` for the active alpha terms.
 
     Parameters
     ----------
@@ -55,11 +56,14 @@ def calc_B_phi(
     Returns
     -------
     float
-        The single-alpha osmotic binary interaction ``B_phi``.
+        The osmotic binary interaction ``B_phi``.
     """
     # check ionic strength
-    I = _validate_ionic_strength(ionic_strength)
-    return params.beta0 + params.beta1 * exp(-params.alpha1 * sqrt(I))
+    root_I = sqrt(_validate_ionic_strength(ionic_strength))
+    B_phi = params.beta0 + params.beta1 * exp(-params.alpha1 * root_I)
+    if params.beta2 != 0.0 and params.alpha2 is not None:
+        B_phi += params.beta2 * exp(-params.alpha2 * root_I)
+    return B_phi
 
 # ! ::: Calculate the Pitzer Debye-Huckel mean-activity term f_gamma
 
@@ -88,20 +92,19 @@ def calc_f_gamma(
     if I == 0.0:
         return 0.0
 
-    # calculate the Pitzer Debye-Huckel mean-activity term bracket
     root_I = sqrt(I)
-    bracket = root_I / (1.0 + params.b * root_I) + 2.0 * \
-        log(1.0 + params.b * root_I) / params.b
+    b_root_I = params.b * root_I
+    bracket = root_I / (1.0 + b_root_I) + 2.0 * log1p(b_root_I) / params.b
     return -params.A_phi * bracket
 
 
-# ! ::: Calculate the single-alpha mean-activity binary interaction B_gamma
+# ! ::: Calculate the mean-activity binary interaction B_gamma
 def calc_B_gamma(
         ionic_strength: float,
         params: PitzerBinaryParameters
 ) -> float:
     """
-    Return the single-alpha mean-activity binary interaction ``B_gamma``.
+    Return ``B_gamma = B + B_phi`` for the active alpha terms.
 
     Parameters
     ----------
@@ -113,30 +116,23 @@ def calc_B_gamma(
     Returns
     -------
     float
-        The single-alpha mean-activity binary interaction ``B_gamma``.
+        The mean-activity binary interaction ``B_gamma``.
     """
-    # check ionic strength
-    I = _validate_ionic_strength(ionic_strength)
-    if I == 0.0:
-        # ? Retain this exact limit to avoid the direct expression's division by I.
-        # NOTE: limiting form of the provided single-alpha expression.
-        return 2.0 * params.beta0 + params.beta1
+    root_I = sqrt(_validate_ionic_strength(ionic_strength))
+    B = params.beta0 + params.beta1 * _g(params.alpha1 * root_I)
+    if params.beta2 != 0.0 and params.alpha2 is not None:
+        B += params.beta2 * _g(params.alpha2 * root_I)
+    return float(B + calc_B_phi(ionic_strength, params))
 
-    # calculate the single-alpha mean-activity binary interaction B_gamma
-    root_I = sqrt(I)
-    alpha_root_I = params.alpha1 * root_I
-    bracket = 1.0 - (1.0 + alpha_root_I - 0.5 *
-                     alpha_root_I**2) * exp(-alpha_root_I)
-    return 2.0 * params.beta0 + 2.0 * params.beta1 * bracket / (params.alpha1**2 * I)
 
-# ! ::: Calculate the single-alpha mean-activity binary interaction C_gamma
+# ! ::: Calculate the mean-activity binary interaction C_gamma
 
 
 def calc_C_gamma(
         params: PitzerBinaryParameters
 ) -> float:
     """
-    Return ``C_gamma = 3/2 C_phi`` for the v1 binary formulation.
+    Return ``C_gamma = 3/2 C_phi`` for the classical binary formulation.
 
     Parameters
     ----------
@@ -146,7 +142,7 @@ def calc_C_gamma(
     Returns
     -------
     float
-        The single-alpha mean-activity binary interaction ``C_gamma``.
+        The mean-activity binary interaction ``C_gamma``.
     """
     return 1.5 * params.c_phi
 
