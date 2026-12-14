@@ -28,6 +28,8 @@ def calc_f_phi(
     """
     # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
+
+    # check if ionic strength is zero
     if I == 0.0:
         return 0.0
     root_I = sqrt(I)
@@ -193,8 +195,10 @@ def calc_osmotic_coefficient_binary(
     # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
 
-    # calculate charge product and stoichiometric factors
+    # calculate charge product
     charge_product = abs(int(z_cation) * int(z_anion))
+
+    # calculate stoichiometric factors
     binary_factor, c_factor = _stoichiometric_factors(nu_cation, nu_anion)
     return 1.0 + charge_product * calc_f_phi(I, params) + m * binary_factor * calc_B_phi(I, params) + m**2 * c_factor * params.c_phi
 
