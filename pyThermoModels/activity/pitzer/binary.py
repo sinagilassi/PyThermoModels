@@ -13,7 +13,7 @@ def calc_f_phi(
         params: PitzerBinaryParameters
 ) -> float:
     """
-    Return the Pitzer Debye-Huckel osmotic term ``f_phi``.
+    Return the Pitzer Debye-Huckel osmotic term ``f_phi`` (Osmotic coefficient function).
 
     Parameters
     ----------
@@ -44,7 +44,7 @@ def calc_B_phi(
         params: PitzerBinaryParameters
 ) -> float:
     """
-    Return ``B_phi = B + I dB/dI`` for the active alpha terms.
+    Return ``B_phi = B + I dB/dI`` for the active alpha terms (Osmotic interaction function)
 
     Parameters
     ----------
@@ -60,8 +60,15 @@ def calc_B_phi(
     """
     # check ionic strength
     root_I = sqrt(_validate_ionic_strength(ionic_strength))
+
+    # NOTE: calculate the osmotic binary interaction B_phi
     B_phi = params.beta0 + params.beta1 * exp(-params.alpha1 * root_I)
-    if params.beta2 != 0.0 and params.alpha2 is not None:
+
+    # ? check for the second set of parameters
+    if (
+        params.beta2 != 0.0 and
+        params.alpha2 is not None
+    ):
         B_phi += params.beta2 * exp(-params.alpha2 * root_I)
     return B_phi
 
@@ -104,7 +111,7 @@ def calc_B_gamma(
         params: PitzerBinaryParameters
 ) -> float:
     """
-    Return ``B_gamma = B + B_phi`` for the active alpha terms.
+    Return ``B_gamma = B + B_phi`` for the active alpha terms (Activity interaction function).
 
     Parameters
     ----------
@@ -118,9 +125,17 @@ def calc_B_gamma(
     float
         The mean-activity binary interaction ``B_gamma``.
     """
+    # calculate ionic strength root
     root_I = sqrt(_validate_ionic_strength(ionic_strength))
+
+    # NOTE: calculate the B term for the mean-activity binary interaction
     B = params.beta0 + params.beta1 * _g(params.alpha1 * root_I)
-    if params.beta2 != 0.0 and params.alpha2 is not None:
+
+    # ? check for the second set of parameters
+    if (
+        params.beta2 != 0.0 and
+        params.alpha2 is not None
+    ):
         B += params.beta2 * _g(params.alpha2 * root_I)
     return float(B + calc_B_phi(ionic_strength, params))
 
@@ -196,7 +211,14 @@ def calc_osmotic_coefficient_binary(
 
     # calculate stoichiometric factors
     binary_factor, c_factor = _stoichiometric_factors(nu_cation, nu_anion)
-    return 1.0 + charge_product * calc_f_phi(I, params) + m * binary_factor * calc_B_phi(I, params) + m**2 * c_factor * params.c_phi
+
+    # calculate electrostatic contribution
+    f_phi = calc_f_phi(I, params)
+
+    # calculate B_phi contribution
+    B_phi = calc_B_phi(I, params)
+
+    return 1.0 + charge_product * f_phi + m * binary_factor * B_phi + m**2 * c_factor * params.c_phi
 
 # ! ::: Calculate the mean ionic activity coefficient for a binary electrolyte
 
@@ -243,10 +265,20 @@ def calc_ln_gamma_mean_binary(
     # check ionic strength
     I = _validate_ionic_strength(ionic_strength)
 
-    # calculate charge product and stoichiometric factors
+    # calculate charge product
     charge_product = abs(int(z_cation) * int(z_anion))
+
+    # calculate stoichiometric factors
     binary_factor, c_factor = _stoichiometric_factors(nu_cation, nu_anion)
-    return charge_product * calc_f_gamma(I, params) + m * binary_factor * calc_B_gamma(I, params) + m**2 * c_factor * calc_C_gamma(params)
+
+    # calculate electrostatic contribution
+    f_gamma = calc_f_gamma(I, params)
+    # calculate B_gamma contribution
+    B_gamma = calc_B_gamma(I, params)
+    # calculate C_gamma contribution
+    C_gamma = calc_C_gamma(params)
+
+    return charge_product * f_gamma + m * binary_factor * B_gamma + m**2 * c_factor * C_gamma
 
 # ! ::: Mean ionic activity coefficient calculation
 
@@ -328,13 +360,26 @@ def calc_water_activity(
     float
         Solvent water activity.
     """
+    # Validate and convert input values
     m = _validate_molality(salt_molality)
     phi = float(osmotic_coefficient)
     M_w = float(water_molar_mass)
-    if not isfinite(phi) or not isfinite(M_w) or M_w <= 0.0:
+
+    # check
+    if (
+        not isfinite(phi) or
+        not isfinite(M_w) or
+        M_w <= 0.0
+    ):
         raise ValueError(
-            "osmotic_coefficient and water_molar_mass must be finite; water_molar_mass must be positive")
-    if nu_cation <= 0 or nu_anion <= 0:
+            "osmotic_coefficient and water_molar_mass must be finite; water_molar_mass must be positive"
+        )
+
+    # check
+    if (
+        nu_cation <= 0 or
+        nu_anion <= 0
+    ):
         raise ValueError("stoichiometric coefficients must be positive")
     return exp(-M_w * (nu_cation + nu_anion) * m * phi)
 
