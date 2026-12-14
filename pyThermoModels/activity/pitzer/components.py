@@ -1,5 +1,5 @@
 """Component-derived state preparation for multicomponent Pitzer v2."""
-
+# import libs
 from dataclasses import dataclass
 from collections.abc import Mapping
 
@@ -27,22 +27,29 @@ def normalize_pitzer_components(components: list[Component]) -> None:
     ids: set[str] = set()
     for component in components:
         if not isinstance(component, Component):
-            raise TypeError("Pitzer v2 components must be pythermodb_settings Component instances")
+            raise TypeError(
+                "Pitzer v2 components must be pythermodb_settings Component instances")
         component_id = component.get_key("Formula-State")
         if component_id in ids:
-            raise ValueError(f"Duplicate Pitzer component identifier '{component_id}'")
+            raise ValueError(
+                f"Duplicate Pitzer component identifier '{component_id}'")
         ids.add(component_id)
         # ! This formulation has no neutral lambda/zeta interaction terms.
         if not component.is_aqueous():
-            raise ValueError("Pitzer v2 currently requires aqueous components only")
+            raise ValueError(
+                "Pitzer v2 currently requires aqueous components only")
         if component.is_zwitterion():
-            raise NotImplementedError("Pitzer v2 does not support zwitterion interactions")
+            raise NotImplementedError(
+                "Pitzer v2 does not support zwitterion interactions")
         if component.is_radical() or component.is_radical_ion():
-            raise NotImplementedError("Pitzer v2 does not support radical species")
+            raise NotImplementedError(
+                "Pitzer v2 does not support radical species")
         if component.is_neutral() and component.formula == "H2O":
-            raise NotImplementedError("Water is the solvent, not a solute with lambda/zeta interactions")
+            raise NotImplementedError(
+                "Water is the solvent, not a solute with lambda/zeta interactions")
         if not (component.is_cation() or component.is_anion() or component.is_neutral()):
-            raise ValueError(f"Unsupported Pitzer ionic species '{component_id}'")
+            raise ValueError(
+                f"Unsupported Pitzer ionic species '{component_id}'")
 
 
 def normalize_molalities(
@@ -64,10 +71,12 @@ def normalize_molalities(
             raise ValueError(f"Unknown Pitzer molality component '{key}'")
         canonical = aliases[key]
         if canonical in normalized:
-            raise ValueError(f"Molality supplied more than once for '{canonical}'")
+            raise ValueError(
+                f"Molality supplied more than once for '{canonical}'")
         value = float(raw_value)
         if not np.isfinite(value) or value < 0.0:
-            raise ValueError(f"Molality for '{canonical}' must be finite and non-negative")
+            raise ValueError(
+                f"Molality for '{canonical}' must be finite and non-negative")
         normalized[canonical] = value
     expected = {component.get_key("Formula-State") for component in components}
     missing = sorted(expected.difference(normalized))
@@ -81,11 +90,13 @@ def build_pitzer_species_state(components: list[Component], molalities: Mapping[
     normalize_pitzer_components(components)
     normalized = normalize_molalities(components, molalities)
     ids = tuple(component.get_key("Formula-State") for component in components)
-    charges = np.asarray([component.get_net_charge() for component in components], dtype=int)
+    charges = np.asarray([component.get_net_charge()
+                         for component in components], dtype=int)
     values = np.asarray([normalized[key] for key in ids], dtype=float)
     return PitzerSpeciesState(
         component_ids=ids,
-        formula_ids=tuple(component.get_key("Formula") for component in components),
+        formula_ids=tuple(component.get_key("Formula")
+                          for component in components),
         molalities=values,
         charges=charges,
         cation_indices=np.flatnonzero(charges > 0),
