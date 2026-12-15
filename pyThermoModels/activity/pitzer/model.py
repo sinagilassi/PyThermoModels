@@ -97,11 +97,15 @@ class Pitzer:
 
         if self.formulation == "multicomponent_pitzer":
             return calculate_multicomponent(
-                model_input, self._species_components, self.formulation
+                model_input,
+                self._species_components,
+                self.formulation
             )
 
         return calculate_binary(
-            model_input, cast(list[str], self.components), self.formulation
+            model_input,
+            cast(list[str], self.components),
+            self.formulation
         )
 
     # SECTION: Binary component identifiers
