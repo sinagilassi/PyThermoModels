@@ -125,7 +125,7 @@ class ActivityCore:
             datasource=self.datasource,
             equationsource=self.equationsource,
             mixture_id=self._mixture_id,
-            formulation=("binary_pitzer" if len(self.components) == 2 else "multicomponent_pitzer_v2"),
+            formulation=("binary_pitzer" if len(self.components) == 2 else "multicomponent_pitzer"),
         )
         # ! enrtl
         self.__enrtl = ENRTL(
@@ -332,7 +332,7 @@ class ActivityCore:
                     self.components,
                     self.datasource,
                     self.equationsource,
-                    formulation=("binary_pitzer" if len(self.components) == 2 else "multicomponent_pitzer_v2"),
+                    formulation=("binary_pitzer" if len(self.components) == 2 else "multicomponent_pitzer"),
                 )
             elif model_name == 'WILSON':
                 return Wilson(
