@@ -289,9 +289,15 @@ def excess_gibbs_molal(
     for i, j, p in binary:
         # ! B{ca} contribution
         B = p.beta0 + p.beta1 * _g(p.alpha1 * root)
+
+        # check
         if p.beta2:
             B += p.beta2 * _g(p.alpha2 * root)
+
+        # ! C{ca} contribution
         C = p.c_phi / (2 * sqrt(abs(charges[i] * charges[j])))
+
+        # ! Add contributions to the result
         result += m[i]*m[j]*(2*B + Z*C)
 
     # NOTE: Pair interactions
