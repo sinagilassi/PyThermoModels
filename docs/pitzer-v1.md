@@ -7,7 +7,7 @@
   parameters, and returns the mean ionic coefficient.
   For two multivalent ions, provide `beta2` and `alpha1` explicitly; when
   `beta2` is nonzero, also provide `alpha2`.
-- `multicomponent_pitzer_v2` uses shared `Component` metadata and true aqueous
+- `multicomponent_pitzer` uses shared `Component` metadata and true aqueous
   species molalities. It returns individual-ion Pitzer coefficients, osmotic
   coefficient, and water activity.
 
@@ -36,7 +36,7 @@ parameters = PitzerParameterSet(
     },
     theta={}, psi_cc_a={}, psi_c_aa={},
 )
-model = Pitzer([na, cl], formulation="multicomponent_pitzer_v2")
+model = Pitzer([na, cl], formulation="multicomponent_pitzer")
 result, details = model.cal({
     "temperature": Temperature(value=25.0, unit="C"),
     "molalities": {"Na{+}-aq": 1.0, "Cl{-}-aq": 1.0},
