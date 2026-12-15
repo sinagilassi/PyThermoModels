@@ -1,10 +1,11 @@
 """Molality-based binary and multicomponent Pitzer activity models."""
+# import libs
 from typing import Any, Dict, List, Optional, Tuple, cast
 
 import numpy as np
 import pycuc
 from pythermodb_settings.models import Component, Temperature
-
+# locals
 from ...plugin import ACTIVITY_MODELS
 from ...utils import add_attributes
 from .binarycomponent import _is_finite_integer, calculate_binary
@@ -26,7 +27,7 @@ class Pitzer:
     Set ``formulation`` to one of:
 
     * ``binary_pitzer`` (default): a fully dissociated binary electrolyte
-    supporting single- and double-alpha parameterizations. It calculates
+    supporting single- and double-alpha parameterization. It calculates
     the mean ionic activity coefficient.
     * ``multicomponent_pitzer_v2``: an aqueous mixture described by
     ``Component`` objects and a caller-supplied ``PitzerParameterSet``. It
@@ -75,7 +76,19 @@ class Pitzer:
         self,
         model_input: Dict[str, Any]
     ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-        """Calculate activity coefficients and solvent properties for the selected formulation."""
+        """
+        Calculate activity coefficients and solvent properties for the selected formulation.
+
+        Parameters
+        ----------
+        model_input : dict
+            Dictionary containing the input data for the calculation, including component molalities, temperature, and other relevant parameters.
+
+        Returns
+        -------
+        Tuple[Dict[str, Any], Dict[str, Any]]
+            A tuple containing the calculated activity coefficients and solvent properties, along with any additional calculation details.
+        """
         if not isinstance(model_input, dict):
             raise TypeError("model_input must be a dictionary")
 
@@ -104,7 +117,8 @@ class Pitzer:
         # ! The supplied ionic state must be electrically neutral.
         normalized = normalize_molalities(components, molalities)
         validate_multicomponent_electroneutrality(components, normalized)
-        ionic_strength = calc_multicomponent_ionic_strength(components, normalized)
+        ionic_strength = calc_multicomponent_ionic_strength(
+            components, normalized)
         charge_molality = calc_Z(components, normalized)
         # NOTE: The Gibbs derivatives give the species log activity coefficients.
         gibbs, derivatives, phi, ln_aw = evaluate_gibbs(
@@ -208,7 +222,8 @@ class Pitzer:
         strict_parameters = model_input.get("strict_parameters", True)
         if not isinstance(strict_parameters, bool):
             raise TypeError("strict_parameters must be a boolean")
-        water_molar_mass = float(model_input.get("water_molar_mass", 0.01801528))
+        water_molar_mass = float(model_input.get(
+            "water_molar_mass", 0.01801528))
         if not np.isfinite(water_molar_mass) or water_molar_mass <= 0.0:
             raise ValueError("water_molar_mass must be finite and positive")
 
