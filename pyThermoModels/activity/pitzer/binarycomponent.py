@@ -13,7 +13,10 @@ from .core import (
     validate_binary_electrolyte,
     validate_electroneutrality,
 )
-from .gibbs import excess_gibbs_molal, gibbs_gradient
+from .gibbs import (
+    excess_gibbs_molal,
+    gibbs_gradient
+)
 from .parameters import (
     PitzerBinaryParameters,
     PitzerMultiComponentBinaryParameters,
@@ -55,9 +58,12 @@ def calculate_binary(
     tuple[dict[str, Any], dict[str, Any]]
         A tuple containing the calculated activity and solvent properties, and any additional metadata.
 
+    Notes
+    -----
+    In model inputs, charges, stoichiometric are defined as a list/tuple containing cation and anion.
     """
     # SECTION: Build the validated binary ionic state.
-    # ! salt molality
+    # ! salt molality [m]
     salt_molality = model_input.get("salt_molality")
     # check that salt molality is provided and valid
     if salt_molality is None:
@@ -66,7 +72,7 @@ def calculate_binary(
     # >>> set
     salt_molality = float(salt_molality)
 
-    # ! charges
+    # ! charges [z]
     charges = model_input.get("charges")
     # check
     if (
@@ -83,7 +89,7 @@ def calculate_binary(
     # >>> set
     charges = [int(charge) for charge in charges]
 
-    # ! stoichiometry
+    # ! stoichiometry [nu]
     stoichiometry = model_input.get("stoichiometry")
     # check that stoichiometry is provided and valid
     if (
@@ -100,13 +106,13 @@ def calculate_binary(
     # >>> set
     stoichiometry = [int(nu) for nu in stoichiometry]
 
-    # NOTE: validate and normalize the binary electrolyte composition
+    # NOTE: validate and normalize the binary electrolyte composition (cation and anion)
     charges, stoichiometry = validate_binary_electrolyte(
         charges=charges,
         stoichiometry=stoichiometry,
     )
 
-    # NOTE: build ion molalities for the binary electrolyte
+    # NOTE: build ion molalities for the binary electrolyte (cation and anion)
     ion_molalities = build_binary_ion_molalities(
         salt_molality=salt_molality,
         nu_cation=int(stoichiometry[0]),
@@ -157,12 +163,16 @@ def calculate_binary(
     # NOTE: assign the binary interaction parameters to the resolved parameter set
     terms = ([(0, 1, binary)], [], [], [], [])
 
-    # calculate activity coefficients and related properties
+    # SECTION: calculate activity coefficients and related properties
     if salt_molality == 0:
         phi, ln_gamma_mean, gibbs = 1.0, 0.0, 0.0
     else:
+        # ! define the kernel function for excess Gibbs energy calculation
         def kernel(m): return excess_gibbs_molal(
-            m, charges, resolved, terms
+            m,
+            charges,
+            resolved,
+            terms
         )
 
         # ? compute the excess Gibbs energy
@@ -171,7 +181,7 @@ def calculate_binary(
         # ? compute the derivatives of the excess Gibbs energy with respect to ion molalities
         derivatives = gibbs_gradient(kernel, ion_molalities)
 
-        # ? compute the mean ionic activity coefficient and osmotic coefficient
+        # ? compute osmotic coefficient
         phi = 1 + (
             float(np.dot(ion_molalities, derivatives)) -
             gibbs
