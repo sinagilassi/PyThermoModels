@@ -36,6 +36,7 @@
         "UNIFAC",
         "UNIQUAC",
         "Vsat",
-        "xtol"
+        "xtol",
+        "zwitterion"
     ]
 }
