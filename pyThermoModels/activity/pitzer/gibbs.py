@@ -5,9 +5,11 @@ Its inputs are resolved before differentiation; ionic strength remains variable.
 # import libs
 from itertools import combinations
 from math import isfinite, sqrt
+from collections.abc import Mapping
 from typing import Any, Callable, cast
 
 import autograd.numpy as _autograd_numpy
+from pythermodb_settings.models import Component
 # from autograd import grad
 from autograd import grad as _autograd_grad
 import numpy as np
@@ -22,6 +24,7 @@ from .interactions import (
 )
 from .parameters import (
     PitzerMultiComponentBinaryParameters,
+    PitzerParameterSet,
     PitzerThetaParameter,
     PitzerPsiParameter
 )
@@ -329,11 +332,11 @@ def excess_gibbs_molal(
 
 
 def evaluate_gibbs(
-        components,
-        molalities,
-        params,
-        strict=True,
-        water_molar_mass=0.01801528
+        components: list[Component],
+        molalities: Mapping[str, float],
+        params: PitzerParameterSet,
+        strict: bool = True,
+        water_molar_mass: float = 0.01801528
 ):
     """
     Evaluate the excess Gibbs energy for a solution using the Pitzer model.
