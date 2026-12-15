@@ -12,6 +12,25 @@ class PitzerBinaryParameters:
     Temperature-specific parameters for a general binary Pitzer electrolyte.
 
     Support both single-alpha and double-alpha formulations.
+
+    Attributes
+    ----------
+    beta0: float
+        The Pitzer beta parameter for the binary electrolyte interaction.
+    beta1: float
+        The Pitzer beta1 parameter for the binary electrolyte interaction.
+    beta2: float
+        The Pitzer beta2 parameter for the binary electrolyte interaction.
+    c_phi: float
+        The Pitzer c_phi parameter for the binary electrolyte interaction.
+    alpha1: float
+        The Pitzer alpha1 parameter for the binary electrolyte interaction.
+    alpha2: float | None
+        The Pitzer alpha2 parameter for the binary electrolyte interaction, required when beta2 is non-zero.
+    A_phi: float
+        Debye–Hückel osmotic coefficient parameter, default is 0.3915.
+    b: float
+        Debye–Hückel model constant, default is 1.2.
     """
 
     beta0: float
@@ -83,14 +102,14 @@ def _extract_pitzer_binary_parameters(
     return PitzerBinaryParameters(
         beta0=model_input["beta0"],
         beta1=model_input["beta1"],
-        beta2=model_input.get("beta2", 0.0),
+        beta2=model_input.get("beta2", 0.0),  # for multivalent ions
         c_phi=model_input["c_phi"],
 
         alpha1=model_input.get(
             "alpha1",
             model_input.get("alpha", 2.0),
         ),
-        alpha2=model_input.get("alpha2"),
+        alpha2=model_input.get("alpha2"),  # for multivalent ions
 
         A_phi=model_input.get("A_phi", 0.3915),
         b=model_input.get("b", 1.2),
@@ -158,7 +177,36 @@ class PitzerPsiParameter:
 
 @dataclass(frozen=True)
 class PitzerParameterSet:
-    """Explicit parameter source for one multi-component Pitzer calculation."""
+    """
+    Explicit parameter source for one multi-component Pitzer calculation.
+
+    Attributes
+    ----------
+    A_phi: float
+        Debye–Hückel osmotic coefficient parameter.
+    b: float
+        Debye–Hückel model constant.
+    binary: Mapping
+        Cation–anion interactions.
+    theta: Mapping
+        Interactions between different ions of the same sign.
+    psi_cc_a: Mapping
+        Two different cations and one anion interaction parameters.
+    psi_c_aa: Mapping
+        One cation and two different anions interaction parameters.
+    lambda_ni: Mapping, optional
+        Neutral species–ion interactions, default is empty.
+    lambda_nn: Mapping, optional
+        Neutral species–neutral species interactions, default is empty.
+    zeta_g: Mapping, optional
+        Neutral species–cation–anion interactions, default is empty.
+    j_strategy: str, optional
+        Strategy for electrostatic mixing calculations, default is None.
+    convention_id: str, optional
+        Identifies the implemented mathematical convention, default is "PITZER_GEX_CANONICAL_V1".
+    provenance: Mapping, optional
+        Parameter source information, default is empty.
+    """
 
     A_phi: float
     b: float
@@ -180,10 +228,16 @@ class PitzerParameterSet:
             if not isfinite(value) or value <= 0.0:
                 raise ValueError(f"{name} must be finite and positive")
             object.__setattr__(self, name, value)
+
+        # check convention ID
         if self.convention_id != "PITZER_GEX_CANONICAL_V1":
             raise ValueError("Unsupported Pitzer interaction convention")
+
+        # check J strategy
         if self.j_strategy not in (None, "pitzer_1975", "reduced_no_electrostatic_mixing"):
             raise ValueError("Unsupported Pitzer J strategy")
+
+        # check mappings
         for name in ("binary", "theta", "psi_cc_a", "psi_c_aa", "lambda_ni", "lambda_nn", "zeta_g", "provenance"):
             if not isinstance(getattr(self, name), Mapping):
                 raise TypeError(f"{name} must be a mapping")
