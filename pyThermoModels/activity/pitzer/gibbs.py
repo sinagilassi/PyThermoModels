@@ -1,5 +1,5 @@
-"""Canonical molality-basis Pitzer excess Gibbs energy and derivatives.
-
+"""
+Canonical molality-basis Pitzer excess Gibbs energy and derivatives.
 Its inputs are resolved before differentiation; ionic strength remains variable.
 """
 # import libs
@@ -245,7 +245,9 @@ def excess_gibbs_molal(
         terms
 ):
     """
-    Return Gex/(RT kg solvent), in mol/kg, for independent molalities.
+    Return Gex/(RT kg solvent), in mol/kg, for independent molalities. The excess Gibbs energy is defined as:
+
+        Gex = f{G} + 2*m{c}*m{a}*B{ca} + m{c}*m{a}*Z*C{ca}
 
     Parameters
     ----------
@@ -273,6 +275,8 @@ def excess_gibbs_molal(
     # Pure neutral systems have I identically zero and no electrostatic term.
     if I > 0:
         root = anp.sqrt(I)
+
+        # ! calculate f{G}
         result = -4 * params.A_phi * I / params.b * anp.log1p(params.b * root)
     else:
         root = 0.0
@@ -283,6 +287,7 @@ def excess_gibbs_molal(
 
     # NOTE: Binary interactions
     for i, j, p in binary:
+        # ! B{ca} contribution
         B = p.beta0 + p.beta1 * _g(p.alpha1 * root)
         if p.beta2:
             B += p.beta2 * _g(p.alpha2 * root)
@@ -385,6 +390,7 @@ def evaluate_gibbs(
     if total == 0:
         G, derivatives, phi = 0.0, np.zeros(len(m)), 1.0
     else:
+        # ! Define kernel function for Gibbs energy calculation
         def kernel(x): return excess_gibbs_molal(x, charges, params, terms)
         G = float(kernel(m))
         derivatives = gibbs_gradient(kernel, m)
