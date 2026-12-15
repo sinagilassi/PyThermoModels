@@ -80,7 +80,7 @@ parameters = PitzerParameterSet(
 
 # SECTION: Calculate ionic Pitzer properties
 # ? Temperature may use any PyCUC-supported unit; the model converts it to K.
-model = Pitzer(components, formulation="multicomponent_pitzer_v2")
+model = Pitzer(components, formulation="multicomponent_pitzer")
 result, details = model.cal(
     {
         "temperature": Temperature(value=25.0, unit="C"),
