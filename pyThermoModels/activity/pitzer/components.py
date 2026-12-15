@@ -19,43 +19,90 @@ class PitzerSpeciesState:
     cation_indices: np.ndarray
     anion_indices: np.ndarray
 
+# ! ::: normalize pitzer components
+
 
 def normalize_pitzer_components(components: list[Component]) -> None:
-    """Validate the aqueous ionic species currently supported by Pitzer v2."""
+    """
+    Validate the aqueous ionic species currently supported by Pitzer v2.
+
+    Parameters
+    ----------
+    components : list[Component]
+        List of Component instances to validate.
+    """
     if not isinstance(components, list) or not components:
         raise ValueError("Pitzer v2 requires a non-empty list of Components")
+
+    # ensure all components are instances of Component
     ids: set[str] = set()
     for component in components:
         if not isinstance(component, Component):
             raise TypeError(
-                "Pitzer v2 components must be pythermodb_settings Component instances")
+                "Pitzer v2 components must be pythermodb_settings Component instances"
+            )
+
+        # get the unique component identifier for the Formula-State representation
         component_id = component.get_key("Formula-State")
         if component_id in ids:
             raise ValueError(
                 f"Duplicate Pitzer component identifier '{component_id}'")
+
+        # set the component identifier in the set of seen IDs
         ids.add(component_id)
+
         # ! This formulation has no neutral lambda/zeta interaction terms.
         if not component.is_aqueous():
             raise ValueError(
-                "Pitzer v2 currently requires aqueous components only")
+                "Pitzer v2 currently requires aqueous components only"
+            )
+
+        # check for unsupported component types
         if component.is_zwitterion():
             raise NotImplementedError(
-                "Pitzer v2 does not support zwitterion interactions")
+                "Pitzer v2 does not support zwitterion interactions"
+            )
+
+        # check for unsupported radical species
         if component.is_radical() or component.is_radical_ion():
             raise NotImplementedError(
-                "Pitzer v2 does not support radical species")
+                "Pitzer v2 does not support radical species"
+            )
+
+        # check for unsupported neutral species (excluding water)
         if component.is_neutral() and component.formula == "H2O":
             raise NotImplementedError(
-                "Water is the solvent, not a solute with lambda/zeta interactions")
+                "Water is the solvent, not a solute with lambda/zeta interactions"
+            )
+
+        # check for unsupported ionic species
         if not (component.is_cation() or component.is_anion() or component.is_neutral()):
             raise ValueError(
                 f"Unsupported Pitzer ionic species '{component_id}'")
 
 
 def normalize_molalities(
-    components: list[Component], values: Mapping[str, float], component_key: str = "Formula-State"
+    components: list[Component],
+    values: Mapping[str, float],
+    component_key: str = "Formula-State"
 ) -> dict[str, float]:
-    """Normalize supported Component identifiers to Formula-State molalities."""
+    """
+    Normalize supported Component identifiers to Formula-State molalities.
+
+    Parameters
+    ----------
+    components : list[Component]
+        List of supported Component instances.
+    values : Mapping[str, float]
+        Mapping of component identifiers to molalities.
+    component_key : str, optional
+        Key used to identify components, by default "Formula-State"
+
+    Returns
+    -------
+    dict[str, float]
+        Normalized molalities keyed by Formula-State identifiers.
+    """
     if not isinstance(values, Mapping):
         raise TypeError("molalities must be a mapping")
     aliases: dict[str, str] = {}
