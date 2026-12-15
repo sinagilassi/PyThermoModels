@@ -16,7 +16,7 @@ def test_model_validates_mixed_formulation_inputs():
                   Component(name="Chloride", formula="Cl{-}", state="aq"),
                   Component(name="Carbon dioxide", formula="CO2", state="aq")]
     params = PitzerParameterSet(.3915, 1.2, {("Na{+}", "Cl{-}"): PitzerMultiComponentBinaryParameters(.0765, .2664, c_phi=.00127)}, {}, {}, {})
-    model = Pitzer(components, formulation="multicomponent_pitzer_v2")
+    model = Pitzer(components, formulation="multicomponent_pitzer")
     state = {"temperature": Temperature(value=298.15, unit="K"),
              "molalities": {"Na{+}-aq": 1., "Cl{-}-aq": 1., "CO2-aq": 0.},
              "parameters": params, "strict_parameters": False}

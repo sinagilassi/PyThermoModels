@@ -42,7 +42,7 @@ def test_component_composition_functions_and_temperature_normalization():
     assert calc_Z(components, molalities) == pytest.approx(1.2)
     assert calc_multicomponent_net_charge(
         components, molalities) == pytest.approx(0.0)
-    model = Pitzer(components, formulation="multicomponent_pitzer_v2")
+    model = Pitzer(components, formulation="multicomponent_pitzer")
     parameters = _parameters(components)
     _, celsius = model.cal({"temperature": Temperature(
         value=25, unit="C"), "molalities": molalities, "parameters": parameters})
@@ -58,7 +58,7 @@ def test_v2_binary_reduces_to_existing_nacl_regression():
         name="Chloride", formula="Cl{-}", state="aq")]
     parameters = PitzerParameterSet(A_phi=.3915, b=1.2, binary={(
         "Na{+}", "Cl{-}"): PitzerMultiComponentBinaryParameters(.0765, .2664, c_phi=.00127)}, theta={}, psi_cc_a={}, psi_c_aa={})
-    result, other = Pitzer(components, formulation="multicomponent_pitzer_v2").cal({"temperature": Temperature(
+    result, other = Pitzer(components, formulation="multicomponent_pitzer").cal({"temperature": Temperature(
         value=298.15, unit="K"), "molalities": {"Na{+}-aq": 1, "Cl{-}-aq": 1}, "parameters": parameters})
     assert result["value"]["Na{+}-aq"] == pytest.approx(.6555080908595792,
                                                         rel=1e-12)
@@ -72,8 +72,8 @@ def test_v2_requires_explicit_parameters_and_rejects_neutral_component():
     parameters = PitzerParameterSet(
         A_phi=.3915, b=1.2, binary={}, theta={}, psi_cc_a={}, psi_c_aa={})
     with pytest.raises(ValueError, match="Missing required binary"):
-        Pitzer([na, cl], formulation="multicomponent_pitzer_v2").cal({"temperature": Temperature(
+        Pitzer([na, cl], formulation="multicomponent_pitzer").cal({"temperature": Temperature(
             value=298.15, unit="K"), "molalities": {"Na{+}-aq": 1, "Cl{-}-aq": 1}, "parameters": parameters})
     water = Component(name="Water", formula="H2O", state="aq")
     with pytest.raises(NotImplementedError, match="lambda/zeta"):
-        Pitzer([na, cl, water], formulation="multicomponent_pitzer_v2")
+        Pitzer([na, cl, water], formulation="multicomponent_pitzer")
