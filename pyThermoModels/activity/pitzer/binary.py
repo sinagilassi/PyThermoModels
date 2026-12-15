@@ -340,7 +340,9 @@ def calc_water_activity(
     water_molar_mass: float = 0.01801528,
 ) -> float:
     """
-    Return solvent water activity from the Pitzer osmotic coefficient.
+    Return solvent water activity from the Pitzer osmotic coefficient which is defined as:
+
+        a{w} = exp(-M_w * (nu_cation + nu_anion) * m * phi)
 
     Parameters
     ----------
