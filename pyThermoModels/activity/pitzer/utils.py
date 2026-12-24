@@ -1,5 +1,6 @@
 # import libs
 import logging
+import re
 from typing import Any, Dict, List, Tuple
 from pyreactlab_core.models.reaction import Reaction
 from pythermodb_settings.models import Component
@@ -80,7 +81,6 @@ def classify_species(
 
 def classify_species_dict_(
     species: dict[str, int],
-
 ) -> dict[str, list[str]]:
     """
     Split unique aqueous species IDs by charge, excluding water.
@@ -111,4 +111,69 @@ def classify_species_dict_(
         "neutrals": [
             i for i in solutes if species[i] == 0
         ],
+    }
+
+
+# ! charge extraction from species ID
+def extract_charge_(species_id: str) -> int:
+    """
+    Extract the charge written in curly braces in a species ID.
+
+    Parameters
+    ----------
+    species_id : str
+        Species ID such as "Na{+}", "Mg{2+}", "Mg{+2}" or "SO4{2-}-aq".
+
+    Returns
+    -------
+    int
+        Signed charge. A sign without a number means 1, a number without a
+        sign is positive, and an ID without a charge gives 0.
+    """
+
+    match = re.search(r"\{([+-]\d*|\d+[+-]?)\}", species_id)
+    if match is None:
+        return 0
+
+    value = match.group(1)
+    magnitude = int(value.strip("+-") or 1)
+    return -magnitude if "-" in value else magnitude
+
+
+# ! string based species classification
+def classify_species_str_(
+    species: list[str],
+) -> dict[str, list[str]]:
+    """
+    Split unique aqueous species IDs by charge, excluding water.
+
+    Parameters
+    ----------
+    species : list[str]
+        List of species IDs in string form, with optional charges.
+
+    Returns
+    -------
+    dict[str, list[str]]
+        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
+        each containing a list of species IDs belonging to that category.
+    """
+
+    cations = []
+    anions = []
+    neutrals = []
+
+    for s in species:
+        charge = extract_charge_(s)
+        if charge > 0:
+            cations.append(s)
+        elif charge < 0:
+            anions.append(s)
+        else:
+            neutrals.append(s)
+
+    return {
+        "cations": cations,
+        "anions": anions,
+        "neutrals": neutrals,
     }
