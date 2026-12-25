@@ -1,7 +1,7 @@
 # import libs
 import logging
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, cast
 from pyreactlab_core.models.reaction import Reaction
 from pythermodb_settings.models import Component
 
@@ -47,8 +47,8 @@ def classify_species(
             isinstance(species, list) and
             all(isinstance(i, str) for i in species)
         ):
-            # ! strings
-            res = {}
+            # ! str
+            res = classify_species_str_(cast(list[str], species))
         elif (
             isinstance(species, list) and
             all(isinstance(i, Component) for i in species)
@@ -115,29 +115,55 @@ def classify_species_dict_(
 
 
 # ! charge extraction from species ID
-def extract_charge_(species_id: str) -> int:
+# SECTION: Define species ID pattern for parsing charges
+_SPECIES_PATTERN = re.compile(
+    r"(?P<species>[^{}\s]+?)"
+    r"(?:\{(?P<charge>[+-]\d*|\d+[+-]|0)?\})?"
+    r"(?:-(?P<phase>[A-Za-z]+))?"
+)
+
+
+def parse_species_id_(
+        species_id: str
+) -> tuple[str, int, str]:
     """
-    Extract the charge written in curly braces in a species ID.
+    Extract species name and charge from a species identifier.
 
     Parameters
     ----------
     species_id : str
-        Species ID such as "Na{+}", "Mg{2+}", "Mg{+2}" or "SO4{2-}-aq".
+        Species identifier string, potentially including charge and phase.
 
     Returns
     -------
-    int
-        Signed charge. A sign without a number means 1, a number without a
-        sign is positive, and an ID without a charge gives 0.
+    tuple[str, int, str]
+        A tuple containing the species name, charge as an integer, and phase as a string.
     """
+    match = _SPECIES_PATTERN.fullmatch(species_id)
 
-    match = re.search(r"\{([+-]\d*|\d+[+-]?)\}", species_id)
     if match is None:
-        return 0
+        raise ValueError(f"Invalid species identifier: {species_id!r}")
 
-    value = match.group(1)
-    magnitude = int(value.strip("+-") or 1)
-    return -magnitude if "-" in value else magnitude
+    species = match.group("species")
+    charge = match.group("charge")
+    phase = match.group("phase")
+
+    # Neutral species
+    if charge is None:
+        if phase is None:
+            return species, 0, "None"
+        else:
+            return species, 0, phase
+
+    # Implicit unit charge
+    if charge in ("+", "-"):
+        charge += "1"
+
+    # Normalize sign-last format
+    elif charge[-1] in ("+", "-"):
+        charge = charge[-1] + charge[:-1]
+
+    return species, int(charge), phase
 
 
 # ! string based species classification
@@ -164,7 +190,9 @@ def classify_species_str_(
     neutrals = []
 
     for s in species:
-        charge = extract_charge_(s)
+        _, charge, _ = parse_species_id_(s)
+
+        # check species
         if charge > 0:
             cations.append(s)
         elif charge < 0:
