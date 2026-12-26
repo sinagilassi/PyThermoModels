@@ -8,114 +8,10 @@ from pythermodb_settings.models import Component
 # NOTE: set up logger
 logger = logging.getLogger(__name__)
 
-# ! ::: species classification
-
-
-def classify_species(
-    species: dict[str, int] | List[str] | List[Component] | List[Reaction],
-    solvent: str = "H2O",
-) -> dict[str, list[str]]:
-    """
-    Split unique aqueous species IDs by charge, excluding water.
-
-    Parameters
-    ----------
-    species : dict[str, int] | List[str] | List[Component] | List[reaction]
-        Dictionary mapping species IDs to their charges, list of species in string form, list of Component instances, or list of Reaction instances.
-    solvent : str, optional
-        The solvent species ID, by default "H2O".
-
-    Returns
-    -------
-    dict[str, list[str]]
-        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
-        each containing a list of species IDs belonging to that category.
-
-    Notes
-    -----
-    1. Species are classified into cations, anions, neutrals, and solvent based on their charges.
-    2. List of species in string form is defined as the following format: ["species_id{charge}, "species_id"], the species without charge is considered as neutral.
-    3. List of species in the form of Component instances should have their charges determined from the Component attributes.
-
-    """
-
-    try:
-        if isinstance(species, dict):
-            # ! dict
-            res = classify_species_dict_(species)
-        elif (
-            isinstance(species, list) and
-            all(isinstance(i, str) for i in species)
-        ):
-            # ! str
-            res = classify_species_str_(cast(list[str], species))
-        elif (
-            isinstance(species, list) and
-            all(isinstance(i, Component) for i in species)
-        ):
-            # ! components
-            res = {}
-        elif (
-            isinstance(species, list) and
-            all(isinstance(i, Reaction) for i in species)
-        ):
-            # ! reactions
-            res = {}
-        else:
-            raise NotImplementedError(
-                "Classification for this type of species is not implemented."
-            )
-
-        # NOTE: add solvent to the result
-        if solvent not in res:
-            res["solvent"] = [solvent]
-
-        # res
-        return res
-    except Exception as e:
-        logger.error(f"Error classifying species: {e}")
-        return {"cations": [], "anions": [], "neutrals": [], "solvent": []}
-
-# ! dictionary based species classification
-
-
-def classify_species_dict_(
-    species: dict[str, int],
-) -> dict[str, list[str]]:
-    """
-    Split unique aqueous species IDs by charge, excluding water.
-
-    Parameters
-    ----------
-    species : dict[str, int]
-        Dictionary mapping species IDs to their charges.
-
-    Returns
-    -------
-    dict[str, list[str]]
-        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
-        each containing a list of species IDs belonging to that category.
-    """
-
-    solutes = sorted(
-        item for item in species
-    )
-
-    return {
-        "cations": [
-            i for i in solutes if species[i] > 0
-        ],
-        "anions": [
-            i for i in solutes if species[i] < 0
-        ],
-        "neutrals": [
-            i for i in solutes if species[i] == 0
-        ],
-    }
-
+# SECTION: Utilities
 
 # ! charge extraction from species ID
-# SECTION: Define species ID pattern for parsing charges
+# NOTE : Define species ID pattern for parsing charges
 _SPECIES_PATTERN = re.compile(
     r"(?P<species>[^{}\s]+?)"
     r"(?:\{(?P<charge>[+-]\d*|\d+[+-]|0)?\})?"
@@ -165,8 +61,121 @@ def parse_species_id_(
 
     return species, int(charge), phase
 
+# ! ::: species classification
 
-# ! string based species classification
+
+def classify_species(
+    species: dict[str, int] | List[str] | List[Component] | List[Reaction],
+    solvent: str | Component = "H2O",
+) -> dict[str, list[str]]:
+    """
+    Split unique aqueous species IDs by charge, excluding water.
+
+    Parameters
+    ----------
+    species : dict[str, int] | List[str] | List[Component] | List[reaction]
+        Dictionary mapping species IDs to their charges, list of species in string form, list of Component instances, or list of Reaction instances.
+    solvent : str | Component, optional
+        The solvent species ID, by default "H2O".
+
+    Returns
+    -------
+    dict[str, list[str]]
+        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
+        each containing a list of species IDs belonging to that category.
+
+    Notes
+    -----
+    1. Species are classified into cations, anions, neutrals, and solvent based on their charges.
+    2. List of species in string form is defined as the following format: ["species_id{charge}, "species_id"], the species without charge is considered as neutral.
+    3. List of species in the form of Component instances should have their charges determined from the Component attributes.
+
+    """
+
+    try:
+        if isinstance(species, dict):
+            # ! dict
+            res = classify_species_dict_(species)
+        elif (
+            isinstance(species, list) and
+            all(isinstance(i, str) for i in species)
+        ):
+            # ! str
+            res = classify_species_str_(cast(list[str], species))
+        elif (
+            isinstance(species, list) and
+            all(isinstance(i, Component) for i in species)
+        ):
+            # ! components
+            res = classify_species_component_(cast(list[Component], species))
+        elif (
+            isinstance(species, list) and
+            all(isinstance(i, Reaction) for i in species)
+        ):
+            # ! reactions
+            res = classify_species_reaction_(cast(list[Reaction], species))
+        else:
+            raise NotImplementedError(
+                "Classification for this type of species is not implemented."
+            )
+
+        # NOTE: add solvent to the result
+        if solvent not in res:
+            # check
+            if isinstance(solvent, str):
+                res["solvent"] = [solvent]
+            elif isinstance(solvent, Component):
+                res["solvent"] = [solvent.get_formula_state()]
+            else:
+                raise ValueError(
+                    "Solvent must be either a string or a Component instance."
+                )
+
+        # res
+        return res
+    except Exception as e:
+        logger.error(f"Error classifying species: {e}")
+        return {"cations": [], "anions": [], "neutrals": [], "solvent": []}
+
+# ! dictionary-based species classification
+
+
+def classify_species_dict_(
+    species: dict[str, int],
+) -> dict[str, list[str]]:
+    """
+    Split unique aqueous species IDs by charge, excluding water.
+
+    Parameters
+    ----------
+    species : dict[str, int]
+        Dictionary mapping species IDs to their charges.
+
+    Returns
+    -------
+    dict[str, list[str]]
+        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
+        each containing a list of species IDs belonging to that category.
+    """
+
+    solutes = sorted(
+        item for item in species
+    )
+
+    return {
+        "cations": [
+            i for i in solutes if species[i] > 0
+        ],
+        "anions": [
+            i for i in solutes if species[i] < 0
+        ],
+        "neutrals": [
+            i for i in solutes if species[i] == 0
+        ],
+    }
+
+
+# ! string-based species classification
 def classify_species_str_(
     species: list[str],
 ) -> dict[str, list[str]]:
@@ -184,7 +193,7 @@ def classify_species_str_(
         Dictionary with keys "cations", "anions", "neutrals", and "solvent",
         each containing a list of species IDs belonging to that category.
     """
-
+    # init vars
     cations = []
     anions = []
     neutrals = []
@@ -199,6 +208,112 @@ def classify_species_str_(
             anions.append(s)
         else:
             neutrals.append(s)
+
+    return {
+        "cations": cations,
+        "anions": anions,
+        "neutrals": neutrals,
+    }
+
+# ! Component-based species classification
+
+
+def classify_species_component_(
+        species: List[Component]
+) -> dict[str, list[str]]:
+    """
+    Classify species based on their component objects, excluding water.
+
+    Parameters
+    ----------
+    species : List[Component]
+        List of species represented as Component objects.
+
+    Returns
+    -------
+    dict[str, list[str]]
+        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
+        each containing a list of species IDs belonging to that category.
+    """
+    # init vars
+    cations = []
+    anions = []
+    neutrals = []
+
+    # looping through species
+    for comp in species:
+        # check types
+        if comp.is_cation():
+            cations.append(comp.get_formula_state())
+        elif comp.is_anion():
+            anions.append(comp.get_formula_state())
+        else:
+            neutrals.append(comp.get_formula_state())
+
+    return {
+        "cations": cations,
+        "anions": anions,
+        "neutrals": neutrals,
+    }
+
+# ! Reaction-based species classification
+
+
+def classify_species_reaction_(
+        species: List[Reaction]
+) -> dict[str, list[str]]:
+    """
+    Classify species based on their reaction objects, excluding water.
+
+    Parameters
+    ----------
+    species : List[Reaction]
+        List of species represented as Reaction objects.
+
+    Returns
+    -------
+    dict[str, list[str]]
+        Dictionary with keys "cations", "anions", "neutrals", and "solvent",
+        each containing a list of species IDs belonging to that category.
+    """
+    # init vars
+    cations = []
+    anions = []
+    neutrals = []
+
+    # looping through species
+    for rxn in species:
+
+        # NOTE: get components
+        comps_ = rxn.available_components
+
+        # check
+        if len(comps_) != 0:
+
+            # looping through components obtained from species ids
+            for comp in rxn.available_components:
+                if comp.is_cation():
+                    cations.append(comp.get_formula_state())
+                elif comp.is_anion():
+                    anions.append(comp.get_formula_state())
+                else:
+                    neutrals.append(comp.get_formula_state())
+        else:
+            # get components from species ids
+            comps_ = rxn.all_components
+
+            # looping through components obtained from species ids
+            for comp in comps_:
+                # classify component from species id
+                _, charge, _ = parse_species_id_(comp)
+
+                # check
+                if charge > 0:
+                    cations.append(comp)
+                elif charge < 0:
+                    anions.append(comp)
+                else:
+                    neutrals.append(comp)
 
     return {
         "cations": cations,
