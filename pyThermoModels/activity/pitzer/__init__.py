@@ -1,5 +1,6 @@
 ﻿"""Independent Pitzer electrolyte activity-model package."""
 
+# NOTE: binary
 from .binary import (
     calc_B_gamma,
     calc_B_phi,
@@ -11,6 +12,8 @@ from .binary import (
     calc_osmotic_coefficient_binary,
     calc_water_activity,
 )
+
+# NOTE: core
 from .core import (
     build_binary_ion_molalities,
     calc_ionic_strength,
@@ -18,20 +21,58 @@ from .core import (
     validate_binary_electrolyte_v1,
     validate_electroneutrality,
 )
+
+# NOTE: model
 from .model import Pitzer
+
+# NOTE: parameters
 from .parameters import (
-    PitzerBinaryParameters, PitzerMultiComponentBinaryParameters,
-    PitzerParameterSet, PitzerPsiParameter, PitzerThetaParameter,
+    PitzerBinaryParameters,
+    PitzerMultiComponentBinaryParameters,
+    PitzerParameterSet,
+    PitzerPsiParameter,
+    PitzerThetaParameter,
 )
-from .components import PitzerSpeciesState, build_pitzer_species_state, normalize_molalities, normalize_pitzer_components
-from .interactions import make_binary_interaction_key, make_psi_c_aa_key, make_psi_cc_a_key, make_theta_key
-from .validation import validate_component_molality_mapping, validate_components, validate_molalities
+
+# NOTE: components
+from .components import (
+    PitzerSpeciesState,
+    build_pitzer_species_state,
+    normalize_molalities,
+    normalize_pitzer_components
+)
+
+# NOTE: interactions
+from .interactions import (
+    make_binary_interaction_key,
+    make_psi_c_aa_key,
+    make_psi_cc_a_key,
+    make_theta_key
+)
+
+# NOTE: validation
+from .validation import (
+    validate_component_molality_mapping,
+    validate_components,
+    validate_molalities
+)
+
+# NOTE: multicomponent
 from .multicomponent import (
-    calc_B, calc_B_phi as calc_B_phi_multicomponent, calc_B_prime, calc_C,
-    calc_F, calc_Z, calc_activity_coefficients, calc_ln_activity_coefficients,
-    calc_mean_ionic_activity_coefficient, calc_multicomponent_ionic_strength,
-    calc_multicomponent_net_charge, calc_osmotic_coefficient_multicomponent,
-    calc_water_activity_multicomponent, validate_multicomponent_electroneutrality,
+    calc_B,
+    calc_B_phi as calc_B_phi_multicomponent,
+    calc_B_prime,
+    calc_C,
+    calc_F,
+    calc_Z,
+    calc_activity_coefficients,
+    calc_ln_activity_coefficients,
+    calc_mean_ionic_activity_coefficient,
+    calc_multicomponent_ionic_strength,
+    calc_multicomponent_net_charge,
+    calc_osmotic_coefficient_multicomponent,
+    calc_water_activity_multicomponent,
+    validate_multicomponent_electroneutrality,
 )
 
 __all__ = [
