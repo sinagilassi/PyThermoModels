@@ -1,5 +1,8 @@
 ﻿"""Independent Pitzer electrolyte activity-model package."""
 
+# NOTE: model
+from .model import Pitzer
+
 # NOTE: binary
 from .binary import (
     calc_B_gamma,
@@ -21,9 +24,6 @@ from .core import (
     validate_binary_electrolyte_v1,
     validate_electroneutrality,
 )
-
-# NOTE: model
-from .model import Pitzer
 
 # NOTE: parameters
 from .parameters import (
