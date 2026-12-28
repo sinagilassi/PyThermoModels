@@ -1,6 +1,7 @@
 # import libs
 import logging
 import re
+from collections.abc import Mapping, Sequence
 from typing import List, cast
 from pyreactlab_core.models.reaction import Reaction
 from pythermodb_settings.models import Component
@@ -65,7 +66,7 @@ def parse_species_id_(
 
 
 def classify_species(
-    species: dict[str, int] | List[str] | List[Component] | List[Reaction],
+    species: Mapping[str, int] | Sequence[str] | Sequence[Component] | Sequence[Reaction],
     solvent: str | Component = "H2O",
 ) -> dict[str, list[str]]:
     """
@@ -73,8 +74,9 @@ def classify_species(
 
     Parameters
     ----------
-    species : dict[str, int] | List[str] | List[Component] | List[reaction]
-        Dictionary mapping species IDs to their charges, list of species in string form, list of Component instances, or list of Reaction instances.
+    species : Mapping[str, int] | Sequence[str] | Sequence[Component] | Sequence[Reaction]
+        Mapping of species IDs to their charges, or a sequence of species ID strings, Component instances, or Reaction instances.
+        A single string is not accepted.
     solvent : str | Component, optional
         The solvent species ID, by default "H2O".
 
@@ -91,33 +93,33 @@ def classify_species(
     3. List of species in the form of Component instances should have their charges determined from the Component attributes.
 
     """
-
     try:
-        if isinstance(species, dict):
-            # ! dict
-            res = classify_species_dict_(species)
-        elif (
-            isinstance(species, list) and
-            all(isinstance(i, str) for i in species)
-        ):
-            # ! str
-            res = classify_species_str_(cast(list[str], species))
-        elif (
-            isinstance(species, list) and
-            all(isinstance(i, Component) for i in species)
-        ):
-            # ! components
-            res = classify_species_component_(cast(list[Component], species))
-        elif (
-            isinstance(species, list) and
-            all(isinstance(i, Reaction) for i in species)
-        ):
-            # ! reactions
-            res = classify_species_reaction_(cast(list[Reaction], species))
+        if isinstance(species, Mapping):
+            # ! mapping
+            res = classify_species_dict_(dict(species))
         else:
-            raise NotImplementedError(
-                "Classification for this type of species is not implemented."
-            )
+            # a str is itself a Sequence[str], so it would be split into characters
+            if isinstance(species, str):
+                raise TypeError(
+                    "Species must be a collection, not a single string."
+                )
+            items = list(species)
+
+            if all(isinstance(i, str) for i in items):
+                # ! str
+                res = classify_species_str_(cast(list[str], items))
+            elif all(isinstance(i, Component) for i in items):
+                # ! components
+                res = classify_species_component_(
+                    cast(list[Component], items)
+                )
+            elif all(isinstance(i, Reaction) for i in items):
+                # ! reactions
+                res = classify_species_reaction_(cast(list[Reaction], items))
+            else:
+                raise NotImplementedError(
+                    "Classification for this type of species is not implemented."
+                )
 
         # NOTE: add solvent to the result
         if solvent not in res:
